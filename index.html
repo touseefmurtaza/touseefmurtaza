@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+
+  <title>Touseef Murtaza — Software Engineer | AI-Native Development &amp; Multi-Agent Workflows</title>
+  <meta name="description" content="Software engineer building AI-native products with multi-agent workflows. 8+ years full-stack across Next.js, Rails, and Kotlin. Available for new work.">
+  <meta name="author" content="Touseef Murtaza">
+
+  <!-- TODO: replace with the live domain before launch -->
+  <link rel="canonical" href="https://touseefmurtaza.com/">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Touseef Murtaza — Software Engineer | AI-Native Development &amp; Multi-Agent Workflows">
+  <meta property="og:description" content="Software engineer building AI-native products with multi-agent workflows. 8+ years full-stack across Next.js, Rails, and Kotlin.">
+  <meta property="og:url" content="https://touseefmurtaza.com/">
+  <meta property="og:site_name" content="Touseef Murtaza">
+  <meta property="og:image" content="https://touseefmurtaza.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Touseef Murtaza — Software engineer building AI-native products">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Touseef Murtaza — Software Engineer | AI-Native Development">
+  <meta name="twitter:description" content="Software engineer building AI-native products with multi-agent workflows. 8+ years full-stack.">
+  <meta name="twitter:image" content="https://touseefmurtaza.com/assets/og-image.png">
+  <meta name="twitter:image:alt" content="Touseef Murtaza — Software engineer building AI-native products">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.png">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+
+  <!-- Fonts: preconnect + single Google Fonts request, display=swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+
+  <!-- Theme + js-on flag: set before stylesheet paints to prevent FOUC and reveal-flash -->
+  <script>
+    (function () {
+      var html = document.documentElement;
+      html.classList.add('js');
+      try {
+        var stored = localStorage.getItem('theme');
+        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        var theme = stored || (prefersLight ? 'light' : 'dark');
+        html.setAttribute('data-theme', theme);
+      } catch (e) {
+        html.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Calendly popup widget (loaded async; click handler falls back to opening URL if it doesn't load) -->
+  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+  <script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+
+  <!-- JSON-LD Person schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Touseef Murtaza",
+    "jobTitle": "Software Engineer",
+    "url": "https://touseefmurtaza.com/",
+    "image": "https://touseefmurtaza.com/assets/profile1.png",
+    "email": "mailto:touseefmurtaza1993@gmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "addressCountry": "PK"
+    },
+    "sameAs": [
+      "https://www.linkedin.com/in/touseefmurtaza",
+      "https://stackoverflow.com/users/8247133/touseef-murtaza"
+    ],
+    "knowsAbout": [
+      "AI engineering",
+      "Multi-agent systems",
+      "Full-stack development",
+      "Ruby on Rails",
+      "Next.js",
+      "TypeScript",
+      "Kotlin",
+      "PostgreSQL"
+    ],
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Jobandtalent"
+    }
+  }
+  </script>
+</head>
+<body id="top">
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Touseef Murtaza, home">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="assets/favicon.png" alt="" width="22" height="22">
+        </span>
+        <span class="brand-name">Touseef Murtaza</span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Primary">
+        <a href="#about" class="nav-link">About</a>
+        <a href="#services" class="nav-link">Services</a>
+        <a href="#work" class="nav-link">Work</a>
+        <a href="#approach" class="nav-link">Approach</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+
+        <a class="btn btn-primary header-cta js-calendly" href="https://calendly.com/touseefmurtaza/30min" target="_blank" rel="noopener" aria-haspopup="dialog">Book a call</a>
+
+        <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="mobile-menu" class="mobile-menu" hidden aria-hidden="true">
+    <div class="mobile-menu-inner">
+      <div class="mobile-menu-head">
+        <span class="brand-name">Menu</span>
+        <button id="menu-close" class="icon-btn" type="button" aria-label="Close menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <nav class="mobile-nav" aria-label="Mobile">
+        <a href="#about" class="mobile-link">About</a>
+        <a href="#services" class="mobile-link">Services</a>
+        <a href="#work" class="mobile-link">Work</a>
+        <a href="#approach" class="mobile-link">Approach</a>
+        <a href="#contact" class="mobile-link">Contact</a>
+      </nav>
+      <a class="btn btn-primary mobile-cta js-calendly" href="https://calendly.com/touseefmurtaza/30min" target="_blank" rel="noopener" aria-haspopup="dialog">Book a discovery call</a>
+    </div>
+  </div>
+
+  <main id="main">
+
+    <!-- ============= HERO ============= -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-blob" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Available for new engagements</p>
+        <h1 id="hero-title" class="hero-title">
+          Software engineer building <span class="accent-text">AI-native products</span>.
+        </h1>
+        <p class="hero-tagline">Multi-agent workflows. 8+ years full-stack. Currently shipping LLM features at Jobandtalent.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg js-calendly" href="https://calendly.com/touseefmurtaza/30min" target="_blank" rel="noopener" aria-haspopup="dialog">Book a discovery call</a>
+          <a class="btn btn-ghost btn-lg" href="#contact">Email me</a>
+        </div>
+        <ul class="hero-meta" role="list">
+          <li><span class="hero-meta-label">Now</span> Jobandtalent</li>
+          <li><span class="hero-meta-label">Prev</span> Sendoso (Eng Lead)</li>
+          <li><span class="hero-meta-label">Based</span> Pakistan · works globally</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============= ABOUT ============= -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <div class="container about-grid">
+        <div class="about-copy">
+          <p class="section-eyebrow">About</p>
+          <h2 id="about-title" class="section-title">Senior IC who's shipped both sides of the AI stack.</h2>
+          <p>I'm a software engineer building AI-native products. Currently at <strong>Jobandtalent</strong> in Spain, I ship LLM features for hiring and payroll — vacancy generators, screening agents, and the observability that keeps them honest in production.</p>
+          <p>Before that I led <strong>Sendoso's</strong> Fulfilment team through scale-up: rearchitecting the order monolith around Kafka, redesigning Salesforce integrations to live within rate limits, and steering an engineering team that owned warehouse fulfilment across the platform.</p>
+          <p>I work async-first from Pakistan on engagements anywhere in the world. If you're shipping AI features and want a senior IC who's done it before — across the stack, with the operational instincts of a former lead — <a href="#contact" class="inline-link">let's talk</a>.</p>
+        </div>
+        <figure class="about-photo">
+          <img src="assets/profile1.png" alt="Portrait of Touseef Murtaza" width="480" height="480" loading="lazy" decoding="async">
+          <figcaption class="about-caption">Touseef Murtaza · Lahore, PK</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============= SERVICES ============= -->
+    <section id="services" class="section section-alt" aria-labelledby="services-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-eyebrow">Services</p>
+          <h2 id="services-title" class="section-title">How I can help you ship.</h2>
+          <p class="section-lede">Four ways to work together. Each one is built to drop into a team that's already moving — not slow you down with discovery rounds.</p>
+        </header>
+
+        <div class="cards-grid">
+          <article class="card service-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/>
+                <path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14z"/>
+              </svg>
+            </div>
+            <h3 class="card-title">AI-Native Feature Development</h3>
+            <p class="card-body">Production LLM features end-to-end. Vertex AI, OpenAI/Anthropic APIs, dynamic model routing, multilingual generation, full prompt/cost observability with Langfuse-style instrumentation.</p>
+            <ul class="card-list" role="list">
+              <li>Architecture, prompt design, and evaluations</li>
+              <li>Rollout strategy with cost &amp; latency budgets</li>
+              <li>Production monitoring and prompt versioning</li>
+            </ul>
+          </article>
+
+          <article class="card service-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="2.4"/>
+                <circle cx="18" cy="6" r="2.4"/>
+                <circle cx="12" cy="18" r="2.4"/>
+                <path d="M7.7 7.4L11 16M16.3 7.4L13 16M8.4 6h7.2"/>
+              </svg>
+            </div>
+            <h3 class="card-title">Multi-Agent Development Workflows</h3>
+            <p class="card-body">Orchestrator + specialized sub-agents (Staff Engineer, System Architect, Security Auditor, QA, Devil's Advocate) running in parallel Git worktrees with human approval gates. For teams that want to ship faster without losing review quality.</p>
+            <ul class="card-list" role="list">
+              <li>Claude Code &amp; MCP server setup</li>
+              <li>Sub-agent role design and approval gates</li>
+              <li>Worktree-based parallelism in your CI</li>
+            </ul>
+          </article>
+
+          <article class="card service-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7l9-4 9 4-9 4-9-4z"/>
+                <path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>
+              </svg>
+            </div>
+            <h3 class="card-title">Full-Stack Engineering</h3>
+            <p class="card-body">Next.js / TypeScript / React on the front, Kotlin / Ruby on Rails / PostgreSQL on the back. AWS, Trigger.dev, Drizzle ORM. Greenfield builds and rescues.</p>
+            <ul class="card-list" role="list">
+              <li>Greenfield SaaS product builds</li>
+              <li>Legacy rescues &amp; rearchitecture</li>
+              <li>Background jobs, queues, and event flows</li>
+            </ul>
+          </article>
+
+          <article class="card service-card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a8 8 0 11-3.4-6.55L21 4v5h-5"/>
+                <path d="M11 8v4l3 2"/>
+              </svg>
+            </div>
+            <h3 class="card-title">Technical Consulting &amp; Pair Programming</h3>
+            <p class="card-body">Embed with your team to design AI workflows, stand up Claude Code / MCP infrastructure, or untangle a thorny system.</p>
+            <ul class="card-list" role="list">
+              <li>AI workflow &amp; tooling strategy</li>
+              <li>Hands-on pair sessions with your engineers</li>
+              <li>Architecture reviews and tech-lead support</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============= WORK ============= -->
+    <section id="work" class="section" aria-labelledby="work-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-eyebrow">Selected Work</p>
+          <h2 id="work-title" class="section-title">Recent things I've shipped.</h2>
+          <p class="section-lede">Four engagements where the work moved real numbers in production.</p>
+        </header>
+
+        <div class="cards-grid work-grid">
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="work-company">Jobandtalent</span>
+              <span class="work-role">Software Engineer</span>
+            </div>
+            <h3 class="card-title">AI vacancy generator</h3>
+            <p class="card-body">Shipped an LLM-powered job description generator on Vertex AI with dynamic model routing, native multilingual output, and end-to-end Langfuse observability over prompts, latency, and cost.</p>
+            <ul class="chips" role="list">
+              <li class="chip">Vertex AI</li>
+              <li class="chip">Langfuse</li>
+              <li class="chip">Next.js</li>
+              <li class="chip">TypeScript</li>
+            </ul>
+          </article>
+
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="work-company">Jobandtalent</span>
+              <span class="work-role">Software Engineer</span>
+            </div>
+            <h3 class="card-title">Hiring funnel</h3>
+            <p class="card-body">Integrated Clara (an AI screening agent) into recruiter views and consolidated candidate data across upstream sources into a single funnel.</p>
+            <ul class="chips" role="list">
+              <li class="chip">React</li>
+              <li class="chip">Kotlin</li>
+              <li class="chip">PostgreSQL</li>
+              <li class="chip">Datadog</li>
+            </ul>
+          </article>
+
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="work-company">Sendoso</span>
+              <span class="work-role">Software Engineering Lead</span>
+            </div>
+            <h3 class="card-title">Fulfilment platform</h3>
+            <p class="card-body">Led the team owning order creation, orchestration, and fulfilment across warehouses; designed Kafka event-driven decoupling of the order monolith.</p>
+            <ul class="chips" role="list">
+              <li class="chip">Ruby on Rails</li>
+              <li class="chip">Kafka</li>
+              <li class="chip">Sidekiq</li>
+              <li class="chip">AWS</li>
+            </ul>
+          </article>
+
+          <article class="card work-card">
+            <div class="work-meta">
+              <span class="work-company">Sendoso</span>
+              <span class="work-role">Software Engineering Lead</span>
+            </div>
+            <h3 class="card-title">Salesforce reliability</h3>
+            <p class="card-body">Redesigned long-running jobs to respect API rate limits, eliminating daily integration failures across the Salesforce sync surface.</p>
+            <ul class="chips" role="list">
+              <li class="chip">Ruby on Rails</li>
+              <li class="chip">Salesforce API</li>
+              <li class="chip">Sidekiq</li>
+              <li class="chip">PostgreSQL</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============= APPROACH ============= -->
+    <section id="approach" class="section section-alt" aria-labelledby="approach-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-eyebrow">Approach</p>
+          <h2 id="approach-title" class="section-title">How the multi-agent workflow ships code.</h2>
+          <p class="section-lede">An orchestrator splits the work, specialized sub-agents run in parallel Git worktrees, and a human reviews between phases. You get speed without losing the review quality you'd expect from a senior team.</p>
+        </header>
+
+        <ol class="approach-steps">
+          <li class="approach-step">
+            <span class="approach-num" aria-hidden="true">01</span>
+            <h3 class="approach-title">Orchestrator plans the work</h3>
+            <p>A planning agent scopes the task, breaks it into independent units, and decides which specialized sub-agents to dispatch. Output is a written plan — not a black box.</p>
+          </li>
+          <li class="approach-step">
+            <span class="approach-num" aria-hidden="true">02</span>
+            <h3 class="approach-title">Sub-agents work in parallel worktrees</h3>
+            <p>Staff Engineer, System Architect, Security Auditor, QA, and Devil's Advocate each run in their own Git worktree. Independent work happens concurrently with zero merge contention.</p>
+          </li>
+          <li class="approach-step">
+            <span class="approach-num" aria-hidden="true">03</span>
+            <h3 class="approach-title">Human approval gates between phases</h3>
+            <p>You review at deliberate checkpoints — plan, draft, final — instead of every keystroke. Your eyes stay on the decisions that matter; the agents handle the mechanical parts.</p>
+          </li>
+          <li class="approach-step">
+            <span class="approach-num" aria-hidden="true">04</span>
+            <h3 class="approach-title">Integration &amp; ship</h3>
+            <p>Worktrees converge into a single review-ready branch with passing tests, threat-model notes, and a PR description that explains the why — not just the diff.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============= TECH STACK ============= -->
+    <section id="stack" class="section" aria-labelledby="stack-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-eyebrow">Tech</p>
+          <h2 id="stack-title" class="section-title">Stack I reach for.</h2>
+          <p class="section-lede">Tools I use day-to-day. New ones welcome — most of these I picked up because a project needed them.</p>
+        </header>
+        <ul class="chips chips-grid" role="list">
+          <li class="chip chip-lg">Claude Code</li>
+          <li class="chip chip-lg">MCP</li>
+          <li class="chip chip-lg">Vertex AI</li>
+          <li class="chip chip-lg">Langfuse</li>
+          <li class="chip chip-lg">Next.js</li>
+          <li class="chip chip-lg">TypeScript</li>
+          <li class="chip chip-lg">React</li>
+          <li class="chip chip-lg">Kotlin</li>
+          <li class="chip chip-lg">Ruby on Rails</li>
+          <li class="chip chip-lg">PostgreSQL</li>
+          <li class="chip chip-lg">Drizzle ORM</li>
+          <li class="chip chip-lg">Kafka</li>
+          <li class="chip chip-lg">Sidekiq</li>
+          <li class="chip chip-lg">AWS</li>
+          <li class="chip chip-lg">Trigger.dev</li>
+          <li class="chip chip-lg">Linear</li>
+          <li class="chip chip-lg">Datadog</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============= TESTIMONIALS ============= -->
+    <section id="testimonials" class="section section-alt" aria-labelledby="testimonials-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="section-eyebrow">What people say</p>
+          <h2 id="testimonials-title" class="section-title">Words from teammates &amp; collaborators.</h2>
+        </header>
+
+        <div class="cards-grid testimonials-grid">
+          <!-- TODO: replace placeholder testimonial 1 -->
+          <figure class="card testimonial-card">
+            <blockquote>
+              <p>His willingness to collaborate and support his colleagues fosters a very positive working environment. Having Touseef in the team is a real pleasure!</p>
+            </blockquote>
+            <figcaption class="testimonial-meta">
+              <span class="testimonial-name">Elena Blanco</span>
+              <span class="testimonial-role">Product Manager · Job&Talent</span>
+            </figcaption>
+          </figure>
+
+          <!-- TODO: replace placeholder testimonial 2 -->
+          <figure class="card testimonial-card">
+            <blockquote>
+              <p>Touseef is a person who brings great energy to a team. He approaches issues not with a “can this be solved” attitude but “how quickly can this be solved” attitude.</p>
+            </blockquote>
+            <figcaption class="testimonial-meta">
+              <span class="testimonial-name">Cody Farmer</span>
+              <span class="testimonial-role">VP, Product · Sendoso</span>
+            </figcaption>
+          </figure>
+
+          <!-- TODO: replace placeholder testimonial 3 -->
+          <figure class="card testimonial-card">
+            <blockquote>
+              <p>Touseef is very driven and a very hard working engineer, often working around the clock to build new innovative features for Sendoso or addressing critical bugs.</p>
+            </blockquote>
+            <figcaption class="testimonial-meta">
+              <span class="testimonial-name">Kelly Hoover</span>
+              <span class="testimonial-role">PM · Sendoso</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============= CONTACT ============= -->
+    <section id="contact" class="section" aria-labelledby="contact-title">
+      <div class="container contact-grid">
+        <div class="contact-copy">
+          <p class="section-eyebrow">Contact</p>
+          <h2 id="contact-title" class="section-title">Let's build something useful.</h2>
+          <p class="section-lede">Tell me a little about what you're working on. I read every message and reply within two business days.</p>
+          <ul class="contact-list" role="list">
+            <li>
+              <span class="contact-list-label">Book directly</span>
+              <a href="https://calendly.com/touseefmurtaza/30min" target="_blank" rel="noopener" aria-haspopup="dialog" class="inline-link js-calendly">calendly.com/touseefmurtaza</a>
+            </li>
+            <li>
+              <span class="contact-list-label">Hours</span>
+              Async-first · responsive in PKT &amp; CET windows
+            </li>
+          </ul>
+        </div>
+
+        <form id="contact-form" class="contact-form card" novalidate>
+          <div class="form-row">
+            <label for="cf-name">Name</label>
+            <input id="cf-name" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" aria-describedby="cf-name-error">
+            <p class="form-error" id="cf-name-error" role="alert"></p>
+          </div>
+          <div class="form-row">
+            <label for="cf-email">Email</label>
+            <input id="cf-email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="cf-email-error">
+            <p class="form-error" id="cf-email-error" role="alert"></p>
+          </div>
+          <div class="form-row">
+            <label for="cf-message">What are you working on?</label>
+            <textarea id="cf-message" name="message" rows="5" required minlength="10" maxlength="2000" aria-describedby="cf-message-error"></textarea>
+            <p class="form-error" id="cf-message-error" role="alert"></p>
+          </div>
+          <div class="form-row form-row-honeypot" inert>
+            <label for="cf-company">Company (leave blank)</label>
+            <input id="cf-company" name="company" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg form-submit">Send message</button>
+          <p class="form-success" id="cf-success" role="status" aria-live="polite" hidden>Thanks — your message is on its way. I'll reply within two business days.</p>
+          <p class="form-error form-failure" id="cf-failure" role="alert" hidden></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">Touseef Murtaza</span>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#about">About</a>
+        <a href="#services">Services</a>
+        <a href="#work">Work</a>
+        <a href="#approach">Approach</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <ul class="footer-social" role="list">
+        <li>
+          <a href="https://www.linkedin.com/in/touseefmurtaza" target="_blank" rel="noopener" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.22 8h4.56v14H.22V8zm7.5 0h4.37v1.91h.06c.61-1.16 2.1-2.39 4.32-2.39 4.62 0 5.47 3.04 5.47 6.99V22h-4.56v-6.18c0-1.47-.03-3.36-2.05-3.36-2.05 0-2.36 1.6-2.36 3.25V22H7.72V8z"/></svg>
+          </a>
+        </li>
+        <li>
+          <a href="https://stackoverflow.com/users/8247133/touseef-murtaza" target="_blank" rel="noopener" aria-label="Stack Overflow">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.36 20v-5.81H19V22H3v-7.81h1.64V20h12.72zM6.95 14.31h8.69v1.62H6.95v-1.62zm.21-3.84l8.45 1.79.34-1.59L7.5 8.88l-.34 1.59zm1.13-4.06l7.81 3.65.69-1.48-7.81-3.66-.69 1.49zm2.24-3.55l6.62 5.51 1.05-1.26-6.62-5.51-1.05 1.26zm4.32-1.61l-1.32.98 5.13 6.92 1.32-.98-5.13-6.92z"/></svg>
+          </a>
+        </li>
+      </ul>
+      <p class="footer-legal">© <span id="copyright-year">2026</span> Touseef Murtaza. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>

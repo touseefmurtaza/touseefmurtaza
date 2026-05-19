@@ -1,0 +1,6 @@
+# Deny direct HTTP access to the secrets config.
+# PHP would not echo the array anyway, but this is belt-and-suspenders
+# in case PHP is ever disabled / misconfigured on the host.
+<FilesMatch "^config(\.example)?\.php$">
+    Require all denied
+</FilesMatch>

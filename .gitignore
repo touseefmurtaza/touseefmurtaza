@@ -1,0 +1,10 @@
+# Secrets — Resend API key etc. live here and must not ship to git.
+api/config.php
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
