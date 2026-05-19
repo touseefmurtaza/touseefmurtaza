@@ -46,6 +46,7 @@ jobs:
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
           protocol: ftps
           security: loose
+          dangerous-clean-slate: true
           exclude: |
             **/.git*
             **/.git*/**
