@@ -27,13 +27,15 @@
     html.setAttribute('data-theme', theme);
     try { localStorage.setItem('theme', theme); } catch (_) { /* ignore */ }
     if (themeToggle) {
-      themeToggle.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
       themeToggle.setAttribute('aria-label', theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
     }
+    doc.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+      m.setAttribute('content', theme === 'light' ? '#fbfbfd' : '#0a0a0f');
+    });
   }
 
   if (themeToggle) {
-    setTheme(html.getAttribute('data-theme') || 'dark');
+    setTheme(html.getAttribute('data-theme') || 'light');
     themeToggle.addEventListener('click', function () {
       var current = html.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       setTheme(current === 'light' ? 'dark' : 'light');
@@ -59,7 +61,6 @@
     if (!menu) return;
     lastFocused = doc.activeElement;
     menu.hidden = false;
-    menu.setAttribute('aria-hidden', 'false');
     menuToggle.setAttribute('aria-expanded', 'true');
     body.classList.add('is-locked');
     var f = focusables(menu);
@@ -70,7 +71,6 @@
   function closeMenu() {
     if (!menu || menu.hidden) return;
     menu.hidden = true;
-    menu.setAttribute('aria-hidden', 'true');
     menuToggle.setAttribute('aria-expanded', 'false');
     body.classList.remove('is-locked');
     doc.removeEventListener('keydown', onMenuKey);
@@ -110,7 +110,7 @@
   }
 
   // Close mobile menu if viewport widens beyond mobile breakpoint
-  var mqDesktop = window.matchMedia('(min-width: 900px)');
+  var mqDesktop = window.matchMedia('(min-width: 960px)');
   function onMq(e) { if (e.matches) closeMenu(); }
   if (mqDesktop.addEventListener) mqDesktop.addEventListener('change', onMq);
   else if (mqDesktop.addListener) mqDesktop.addListener(onMq);
@@ -125,9 +125,29 @@
      - If the widget script hasn't finished loading yet, poll briefly before
        falling back to a new tab — first-paint clicks should still get the modal.
   ------------------------------ */
+  var calendlyLoading = false;
   function calendlyReady() {
     return !!(window.Calendly && typeof window.Calendly.initPopupWidget === 'function');
   }
+  function loadCalendly() {
+    if (calendlyLoading || calendlyReady()) return;
+    calendlyLoading = true;
+    var css = doc.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://assets.calendly.com/assets/external/widget.css';
+    doc.head.appendChild(css);
+    var js = doc.createElement('script');
+    js.src = 'https://assets.calendly.com/assets/external/widget.js';
+    js.async = true;
+    doc.head.appendChild(js);
+  }
+  // Warm up the widget on first intent so the popup opens instantly.
+  doc.addEventListener('pointerover', function (e) {
+    if (e.target.closest && e.target.closest('.js-calendly')) loadCalendly();
+  }, { passive: true });
+  doc.addEventListener('focusin', function (e) {
+    if (e.target.closest && e.target.closest('.js-calendly')) loadCalendly();
+  });
 
   doc.addEventListener('click', function (e) {
     var trigger = e.target.closest('.js-calendly');
@@ -136,20 +156,16 @@
     var url = trigger.getAttribute('href');
     if (!url) return;
     e.preventDefault();
-
-    if (calendlyReady()) {
-      window.Calendly.initPopupWidget({ url: url });
-      return;
-    }
-
-    // Script still loading — poll up to ~2s, then fall back to a new tab.
+    loadCalendly();
+    if (calendlyReady()) { window.Calendly.initPopupWidget({ url: url }); return; }
+    // Script still loading: wait up to ~3s, then fall back to a new tab.
     var attempts = 0;
     var poll = setInterval(function () {
       attempts++;
       if (calendlyReady()) {
         clearInterval(poll);
         window.Calendly.initPopupWidget({ url: url });
-      } else if (attempts > 20) {
+      } else if (attempts > 30) {
         clearInterval(poll);
         window.open(url, '_blank', 'noopener');
       }
@@ -157,55 +173,29 @@
   });
 
   /* -----------------------------
-     Smooth scroll with header offset
-     - CSS handles scroll-padding-top, but we add this to:
-       * use smooth behaviour where supported
-       * close the menu before scrolling
-       * preserve active nav highlight without jumpiness
+     Header border once the page scrolls
+     (anchor scrolling itself is handled by CSS scroll-behavior + scroll-padding)
   ------------------------------ */
-  function getHeaderOffset() {
-    var hdr = doc.getElementById('site-header');
-    return hdr ? hdr.getBoundingClientRect().height : 0;
+  var header = doc.getElementById('site-header');
+  function onScroll() {
+    if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
   }
-
-  doc.addEventListener('click', function (e) {
-    var a = e.target.closest('a[href]');
-    if (!a) return;
-    var href = a.getAttribute('href');
-    if (!href || href === '#' || href.charAt(0) !== '#') return;
-
-    var id = href.slice(1);
-    if (!id) {
-      // "#top" links to top
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-      history.pushState(null, '', '#top');
-      return;
-    }
-    var target = doc.getElementById(id);
-    if (!target) return;
-    e.preventDefault();
-    var top = target.getBoundingClientRect().top + window.pageYOffset - getHeaderOffset() - 12;
-    window.scrollTo({ top: top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-    history.pushState(null, '', '#' + id);
-    // Move focus to the target heading for screen readers (without scrolling again)
-    var focusTarget = target.querySelector('h1, h2, h3') || target;
-    focusTarget.setAttribute('tabindex', '-1');
-    focusTarget.focus({ preventScroll: true });
-  });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
   /* -----------------------------
-     Intersection Observer reveals
+     Reveal on scroll: one gentle fade-up per element, staggered within a group
   ------------------------------ */
-  if (!('IntersectionObserver' in window)) {
-    // No IO: drop the .js class so reveal opacity-0 styles don't apply.
-    html.classList.remove('js');
-  } else if (!prefersReducedMotion) {
-    // Selector matches the CSS rule under html.js — keep them in sync.
-    var revealEls = doc.querySelectorAll(
-      '.section-head, .hero-inner > *, .card, .approach-step, .chip-lg, .about-photo, .about-copy > *'
-    );
-
+  var revealEls = Array.prototype.slice.call(doc.querySelectorAll('.reveal'));
+  if (!('IntersectionObserver' in window) || prefersReducedMotion) {
+    revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+  } else {
+    // Stagger siblings that share a parent (e.g. cards in a grid), capped.
+    revealEls.forEach(function (el) {
+      var sibs = Array.prototype.filter.call(el.parentNode.children, function (c) { return c.classList.contains('reveal'); });
+      var i = sibs.indexOf(el);
+      if (i > 0) el.style.setProperty('--d', Math.min(i, 5) * 70 + 'ms');
+    });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
@@ -213,18 +203,15 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
+    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
     revealEls.forEach(function (el) { io.observe(el); });
   }
-  // If prefers-reduced-motion: reduce, the CSS @media query short-circuits the
-  // reveal rule entirely — elements remain visible without any fade-up.
 
   /* -----------------------------
      Active section highlight in primary nav
   ------------------------------ */
   if ('IntersectionObserver' in window) {
-    var sections = ['about', 'services', 'work', 'approach', 'contact']
+    var sections = ['services', 'engagement', 'results', 'process', 'why', 'testimonials', 'open-source', 'faq', 'contact']
       .map(function (id) { return doc.getElementById(id); })
       .filter(Boolean);
 
@@ -237,7 +224,8 @@
 
     function setActive(id) {
       navLinks.forEach(function (l) { l.classList.remove('is-active'); });
-      var link = bySection[id];
+      var alias = { engagement: 'services', why: 'process', testimonials: 'process', 'open-source': 'process' };
+      var link = bySection[id] || bySection[alias[id]];
       if (link) link.classList.add('is-active');
     }
 
@@ -357,7 +345,10 @@
       var payload = {
         name: nameEl.value.trim(),
         email: emailEl.value.trim(),
-        message: msgEl.value.trim(),
+        message: (function () {
+          var t = form.querySelector('input[name="topic"]:checked');
+          return (t ? '[' + t.value + '] ' : '') + msgEl.value.trim();
+        })(),
         company: companyEl ? companyEl.value : ''
       };
 
