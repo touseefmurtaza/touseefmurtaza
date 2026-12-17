@@ -214,7 +214,8 @@
   function mountInline() {
     loadCalendly();
     onCalendly(function (ok) {
-      if (!ok || bookingEmbed.classList.contains('is-ready')) return;
+      if (!ok) { bookingEmbed.classList.add('is-failed'); return; }
+      if (bookingEmbed.classList.contains('is-ready')) return;
       window.Calendly.initInlineWidget({
         url: embedUrl(bookingEmbed.getAttribute('data-url').replace(/&amp;/g, '&')),
         parentElement: bookingEmbed,
