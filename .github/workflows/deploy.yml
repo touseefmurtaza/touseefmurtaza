@@ -16,11 +16,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install PHP dependencies (chat assistant)
-        run: |
-          php -v | head -1
-          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-
       - name: Generate api/config.php from secrets
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -74,6 +69,6 @@ jobs:
             **/api/config.example.php
             composer.json
             composer.lock
-            api/vendor/**/tests/**
-            api/vendor/**/examples/**
-            api/vendor/**/docs/**
+            # PHP dependencies are installed on the server with Composer (see WEBSITE.md),
+            # not uploaded: Hostinger ends FTP sessions after 60 minutes.
+            api/vendor/**

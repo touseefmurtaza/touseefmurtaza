@@ -252,3 +252,21 @@ npx serve -p 8080 .
 Then open `http://localhost:8080`.
 
 Test breakpoints in DevTools at **360 / 768 / 1024 / 1440 px**, toggle theme via the header button, and verify the mobile menu opens, traps focus, and closes on Esc.
+
+## Chat assistant (api/chat.php)
+
+The "Chat with me" widget calls Claude through the official Anthropic PHP SDK.
+
+- **What it knows:** `api/chat-knowledge.md`. Edit it and push; no code changes needed.
+- **API key:** GitHub secret `ANTHROPIC_API_KEY`. The deploy writes it into `api/config.php`. Without it, the widget stays hidden.
+- **Limits and spend cap:** optional keys in `api/config.php` (see `api/config.example.php`).
+- **Dependencies:** `api/vendor` is *not* uploaded by the FTP deploy (Hostinger ends FTP sessions after 60 minutes, and the SDK is thousands of files). Install it on the server instead, whenever `composer.lock` changes. Hostinger SSH must be on:
+
+  ```sh
+  mkdir -p ~/chat-build && cd ~/chat-build
+  curl -fsSLO https://raw.githubusercontent.com/touseefmurtaza/touseefmurtaza/master/composer.json
+  curl -fsSLO https://raw.githubusercontent.com/touseefmurtaza/touseefmurtaza/master/composer.lock
+  composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+  rm -rf ~/domains/touseefmurtaza.com/public_html/api/vendor
+  mv api/vendor ~/domains/touseefmurtaza.com/public_html/api/vendor
+  ```
