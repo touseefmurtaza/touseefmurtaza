@@ -28,11 +28,13 @@ jobs:
           DOMAIN: touseefmurtaza.com
           MARKER: I help product teams
         run: |
+          # GitHub runs steps with -e (stop at first error); a monitor must record failures and keep going.
+          set +e
           set -u
           failures=0
           summary() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
           bad() { failures=$((failures + 1)); echo "::error::$1"; summary "| ❌ | $1 |"; }
-          good() { summary "| ✅ | $1 |"; }
+          good() { echo "ok: $1"; summary "| ✅ | $1 |"; }
 
           fetch() { # fetch <label> <url> [extra curl args...] -> checks 200 + page marker
             local label="$1" url="$2"; shift 2
