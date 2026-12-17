@@ -26,7 +26,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
 
-const MODEL               = 'claude-opus-5-5';
+const MODEL               = 'claude-haiku-5-5'; // fast, low-cost; plenty for a facts-only FAQ bot
 const MAX_TURNS           = 20;    // messages in one conversation (user + assistant)
 const MAX_USER_CHARS      = 1000;  // per visitor message
 const MAX_ASSISTANT_CHARS = 3000;  // per echoed assistant message
@@ -151,18 +151,15 @@ try {
         apiKey: $apiKey,
         requestOptions: ['timeout' => 40.0, 'maxRetries' => 1],
     );
-    $message = $client->beta->messages->create(
+    $message = $client->messages->create(
         model: MODEL,
-        maxTokens: 4000, // thinking (adaptive, always on for this model) shares this budget
+        maxTokens: 4000, // adaptive thinking (on by default for this model) shares this budget
         system: [['type' => 'text', 'text' => $system, 'cacheControl' => ['type' => 'ephemeral']]],
         messages: $clean,
         outputConfig: [
             'effort' => 'low', // chat: short, factual answers
             'format' => ['type' => 'json_schema', 'schema' => $schema],
         ],
-        // If the model declines for policy reasons, the API retries on its default fallback model.
-        fallbacks: 'default',
-        betas: ['server-side-fallback-2026-07-01'],
     );
 } catch (RateLimitException | OverloadedException $e) {
     error_log('chat.php: busy: ' . $e->getMessage());

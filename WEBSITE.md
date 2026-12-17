@@ -255,7 +255,7 @@ Test breakpoints in DevTools at **360 / 768 / 1024 / 1440 px**, toggle theme via
 
 ## Chat assistant (api/chat.php)
 
-The "Chat with me" widget calls Claude through the official Anthropic PHP SDK.
+The "Chat with me" widget calls Claude Haiku 5.5 (`claude-haiku-5-5`, set in `api/chat.php`) through the official Anthropic PHP SDK.
 
 - **What it knows:** `api/chat-knowledge.md`. Edit it and push; no code changes needed.
 - **API key:** GitHub secret `ANTHROPIC_API_KEY`. The deploy writes it into `api/config.php`. Without it, the widget stays hidden.
