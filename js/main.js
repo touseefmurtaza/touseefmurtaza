@@ -116,61 +116,123 @@
   else if (mqDesktop.addListener) mqDesktop.addListener(onMq);
 
   /* -----------------------------
-     Calendly popup
-     - Click any .js-calendly link to open Calendly's popup widget.
-     - The link's href is the source of truth (works for SEO, no-JS, and right-click).
-     - Modifier-key clicks (Cmd / Ctrl / Shift / Alt) and middle / right clicks
-       fall through to native browser behaviour so power users can still open in
-       a new tab.
-     - If the widget script hasn't finished loading yet, poll briefly before
-       falling back to a new tab — first-paint clicks should still get the modal.
+     Calendly booking
+     - Booking buttons (.js-calendly) open Calendly's popup so visitors book
+       without leaving the site. Their href is the real booking URL (with UTM
+       tags per placement), so no-JS, right-click and modifier-clicks still work.
+     - The widget script loads on intent (hover, focus, touch) or when the Contact
+       section approaches, never for every visitor up front.
+     - If the script is blocked, clicks fall through to the plain link (a real
+       user gesture, so popup blockers don't interfere). If it's merely slow, the
+       button shows a spinner and then navigates in the same tab.
+     - The Contact section renders an inline calendar once the script is ready.
   ------------------------------ */
-  var calendlyLoading = false;
+  var CAL_JS = 'https://assets.calendly.com/assets/external/widget.js';
+  var CAL_CSS = 'https://assets.calendly.com/assets/external/widget.css';
+  var calState = 'idle'; // idle | loading | ready | failed
+  var calWaiters = [];
+
   function calendlyReady() {
     return !!(window.Calendly && typeof window.Calendly.initPopupWidget === 'function');
   }
+  function onCalendly(fn) {
+    if (calState === 'ready') fn(true);
+    else if (calState === 'failed') fn(false);
+    else calWaiters.push(fn);
+  }
+  function settleCalendly(ok) {
+    calState = ok ? 'ready' : 'failed';
+    var w = calWaiters; calWaiters = [];
+    w.forEach(function (fn) { fn(ok); });
+  }
   function loadCalendly() {
-    if (calendlyLoading || calendlyReady()) return;
-    calendlyLoading = true;
+    if (calState !== 'idle') return;
+    if (calendlyReady()) { settleCalendly(true); return; }
+    calState = 'loading';
     var css = doc.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://assets.calendly.com/assets/external/widget.css';
+    css.rel = 'stylesheet'; css.href = CAL_CSS;
     doc.head.appendChild(css);
     var js = doc.createElement('script');
-    js.src = 'https://assets.calendly.com/assets/external/widget.js';
-    js.async = true;
+    js.src = CAL_JS; js.async = true;
+    js.onload = function () { settleCalendly(calendlyReady()); };
+    js.onerror = function () { settleCalendly(false); };
     doc.head.appendChild(js);
   }
-  // Warm up the widget on first intent so the popup opens instantly.
-  doc.addEventListener('pointerover', function (e) {
+  // Embed options: show the calendar straight away (visitors already know who
+  // they're booking with) and keep Calendly's own cookie banner for EU visitors.
+  // Theme colours apply on paid Calendly plans and are ignored otherwise.
+  function embedUrl(href) {
+    var dark = html.getAttribute('data-theme') === 'dark';
+    var theme = dark
+      ? '&background_color=14141c&text_color=f4f4f6&primary_color=818cf8'
+      : '&primary_color=4f46e5';
+    return href + (href.indexOf('?') === -1 ? '?' : '&') +
+      'hide_event_type_details=1&hide_landing_page_details=1' + theme;
+  }
+
+  function warm(e) {
     if (e.target.closest && e.target.closest('.js-calendly')) loadCalendly();
-  }, { passive: true });
-  doc.addEventListener('focusin', function (e) {
-    if (e.target.closest && e.target.closest('.js-calendly')) loadCalendly();
-  });
+  }
+  doc.addEventListener('pointerover', warm, { passive: true });
+  doc.addEventListener('touchstart', warm, { passive: true });
+  doc.addEventListener('focusin', warm);
 
   doc.addEventListener('click', function (e) {
     var trigger = e.target.closest('.js-calendly');
     if (!trigger) return;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var url = trigger.getAttribute('href');
-    if (!url) return;
-    e.preventDefault();
+    var href = trigger.getAttribute('href');
+    if (!href) return;
     loadCalendly();
-    if (calendlyReady()) { window.Calendly.initPopupWidget({ url: url }); return; }
-    // Script still loading: wait up to ~3s, then fall back to a new tab.
-    var attempts = 0;
-    var poll = setInterval(function () {
-      attempts++;
-      if (calendlyReady()) {
-        clearInterval(poll);
-        window.Calendly.initPopupWidget({ url: url });
-      } else if (attempts > 30) {
-        clearInterval(poll);
-        window.open(url, '_blank', 'noopener');
-      }
-    }, 100);
+    if (calState === 'failed') return; // blocked: let the link open normally
+
+    e.preventDefault();
+    if (calState === 'ready') { window.Calendly.initPopupWidget({ url: embedUrl(href) }); return; }
+
+    // Still loading: show progress, then open the popup, or fall back after 4s.
+    if (trigger.classList.contains('is-loading')) return;
+    trigger.classList.add('is-loading');
+    trigger.setAttribute('aria-busy', 'true');
+    var done = false;
+    function finish() {
+      trigger.classList.remove('is-loading');
+      trigger.removeAttribute('aria-busy');
+    }
+    var timer = setTimeout(function () {
+      if (done) return; done = true; finish();
+      window.location.assign(href);
+    }, 4000);
+    onCalendly(function (ok) {
+      if (done) return; done = true; clearTimeout(timer); finish();
+      if (ok) window.Calendly.initPopupWidget({ url: embedUrl(href) });
+      else window.location.assign(href);
+    });
   });
+
+  // Inline calendar in Contact: load as the section approaches the viewport.
+  var bookingEmbed = doc.getElementById('booking-embed');
+  function mountInline() {
+    loadCalendly();
+    onCalendly(function (ok) {
+      if (!ok || bookingEmbed.classList.contains('is-ready')) return;
+      window.Calendly.initInlineWidget({
+        url: embedUrl(bookingEmbed.getAttribute('data-url').replace(/&amp;/g, '&')),
+        parentElement: bookingEmbed,
+        resize: true
+      });
+      bookingEmbed.classList.add('is-ready');
+    });
+  }
+  if (bookingEmbed) {
+    if ('IntersectionObserver' in window) {
+      var bio = new IntersectionObserver(function (entries) {
+        if (entries.some(function (en) { return en.isIntersecting; })) { bio.disconnect(); mountInline(); }
+      }, { rootMargin: '600px 0px' });
+      bio.observe(bookingEmbed);
+    } else {
+      mountInline();
+    }
+  }
 
   /* -----------------------------
      Header border once the page scrolls

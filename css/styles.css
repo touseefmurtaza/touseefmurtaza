@@ -167,6 +167,15 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .btn-primary:hover svg { transform: translateX(2px); }
 .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
 .btn-ghost:hover { background: var(--surface-hover); }
+.btn.is-loading { cursor: progress; }
+.btn.is-loading::after {
+  content: ""; width: 14px; height: 14px; flex: none;
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+.btn.is-loading svg { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn.is-loading::after { animation-duration: 2s; } }
 
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -539,20 +548,39 @@ body.is-locked { overflow: hidden; }
 
 /* ---------- Contact ---------- */
 .contact-grid { display: grid; gap: 2.5rem; }
-@media (min-width: 960px) { .contact-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4rem; align-items: start; } }
-.contact-options { display: grid; gap: 0.75rem; margin-top: 2rem; }
-.contact-option {
-  display: flex; align-items: center; gap: 1rem;
-  padding: 1rem 1.25rem;
+@media (min-width: 960px) { .contact-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; } }
+.contact-alt { margin-top: 0.75rem; font-size: 0.9375rem; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* Booking card: heading row + inline Calendly */
+.booking {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
 }
-.contact-option:hover { border-color: var(--accent); }
-.contact-option > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.contact-option strong { font-weight: 600; }
-.contact-option-sub { font-size: 0.875rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.booking-head { display: flex; align-items: flex-start; gap: 0.875rem; }
+.booking > .booking-head { padding: var(--card-pad) var(--card-pad) 0; }
+.contact-form > .booking-head { margin-bottom: 0.25rem; }
+.booking-sub { margin-top: 0.125rem; font-size: 0.9375rem; color: var(--text-muted); line-height: 1.5; }
+.booking-embed {
+  position: relative; min-height: 660px;
+  margin: 1.25rem var(--card-pad) var(--card-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #fff; /* Calendly renders a white page; frame it as an inset panel */
+}
+@media (max-width: 479px) { .booking-embed { margin-inline: 0.75rem; margin-bottom: 0.75rem; } }
+.booking-embed iframe { display: block; width: 100%; border: 0; }
+.booking-fallback {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+  padding: var(--card-pad); text-align: center; color: var(--text-muted); font-size: 0.9375rem;
+}
+.booking-embed.is-ready .booking-fallback { display: none; }
+.booking-embed.is-ready { min-height: 0; }
+@media (max-width: 959px) { .booking-embed { min-height: 560px; } }
 .contact-option-icon {
   display: inline-grid; place-items: center; flex: none;
   width: var(--icon-box); height: var(--icon-box); border-radius: var(--r-md);
