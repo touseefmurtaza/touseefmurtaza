@@ -1,0 +1,83 @@
+name: Uptime check
+
+# Loads touseefmurtaza.com from GitHub's network every 15 minutes, so results don't
+# depend on any one home network. A failed run means at least one check failed; the
+# run summary says which. GitHub emails failed scheduled runs to whoever last edited
+# this schedule. Note: GitHub pauses scheduled workflows after 60 days without
+# commits to the repository; re-enable from the Actions tab if that happens.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check DNS, every CDN address, www and the chat endpoint
+        env:
+          DOMAIN: touseefmurtaza.com
+          MARKER: I help product teams
+        run: |
+          set -u
+          failures=0
+          summary() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
+          bad() { failures=$((failures + 1)); echo "::error::$1"; summary "| ❌ | $1 |"; }
+          good() { summary "| ✅ | $1 |"; }
+
+          fetch() { # fetch <label> <url> [extra curl args...] -> checks 200 + page marker
+            local label="$1" url="$2"; shift 2
+            local body; body=$(mktemp)
+            local meta; meta=$(curl -4 -s -o "$body" -w '%{http_code} %{time_total}s via %{remote_ip}' \
+              --connect-timeout 10 --max-time 25 "$@" "$url"); local rc=$?
+            if [ $rc -ne 0 ]; then bad "$label: curl failed (exit $rc) $meta"
+            elif [ "${meta%% *}" != "200" ]; then bad "$label: HTTP $meta"
+            elif ! grep -q "$MARKER" "$body"; then bad "$label: HTTP $meta but page content looks wrong"
+            else good "$label: $meta"; fi
+            rm -f "$body"
+          }
+
+          summary "### $(date -u '+%Y-%m-%d %H:%M UTC')"
+          summary ""
+          summary "| | Check |"
+          summary "|---|---|"
+
+          for round in 1 2 3; do
+            # 1. DNS from three independent resolvers
+            for r in 1.1.1.1 8.8.8.8 ns1.dns-parking.com; do
+              ips=$(dig +short +time=4 +tries=1 A "$DOMAIN" @"$r" | grep -E '^[0-9.]+$' | tr '\n' ' ')
+              if [ -z "$ips" ]; then bad "round $round DNS via $r: no answer"; else good "round $round DNS via $r: $ips"; fi
+            done
+
+            # 2. The site as a visitor gets it
+            fetch "round $round https://$DOMAIN/" "https://$DOMAIN/?uptime=$RANDOM"
+
+            # 3. Every CDN address DNS currently hands out
+            for ip in $(dig +short A "$DOMAIN" @1.1.1.1 | grep -E '^[0-9.]+$'); do
+              fetch "round $round CDN edge $ip" "https://$DOMAIN/?uptime=$RANDOM" --resolve "$DOMAIN:443:$ip"
+            done
+
+            # 4. www and the chat endpoint (status only; costs nothing)
+            fetch "round $round https://www.$DOMAIN/" "https://www.$DOMAIN/?uptime=$RANDOM"
+            chat=$(curl -4 -s --connect-timeout 10 --max-time 20 "https://$DOMAIN/api/chat.php?uptime=$RANDOM")
+            if [ "$chat" = '{"enabled":true}' ]; then good "round $round chat endpoint: enabled"
+            else bad "round $round chat endpoint: unexpected response '${chat:0:120}'"; fi
+
+            [ $round -lt 3 ] && sleep 20
+          done
+
+          summary ""
+          if [ $failures -gt 0 ]; then
+            summary "**$failures check(s) failed.**"
+            exit 1
+          fi
+          summary "**All checks passed.**"
