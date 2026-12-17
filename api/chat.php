@@ -105,8 +105,12 @@ $limits = [
     'ip_day'   => (int)($config['chat_limit_per_ip_day'] ?? 60),
     'site_day' => (int)($config['chat_limit_site_day'] ?? 400),
 ];
-if (!rate_limit_ok($limits, $config['chat_data_dir'] ?? null)) {
-    fail(429, 'rate_limited', "The assistant is getting a lot of questions right now. Please book a call or send a message, and Touseef will reply directly.");
+$limited = rate_limit_hit($limits, $config['chat_data_dir'] ?? null);
+if ($limited === 'visitor') {
+    fail(429, 'rate_limited', "You've sent quite a few messages in a short time. Please wait a few minutes, or book a call and Touseef will answer directly.");
+}
+if ($limited === 'site') {
+    fail(429, 'busy', "The assistant is getting a lot of questions right now. Please book a call or send a message, and Touseef will reply directly.");
 }
 
 // --- Ask Claude -----------------------------------------------------------------
@@ -212,10 +216,11 @@ respond(200, ['ok' => true, 'reply' => $reply, 'next_step' => $nextStep]);
 
 /**
  * Sliding-window counters in SQLite, stored outside the web root when possible.
- * Fails open (allows the request) if storage is unavailable, so a disk issue never
- * breaks the assistant; the site-wide cap still applies whenever storage works.
+ * Returns null when the request may go ahead, 'visitor' when this visitor hit their
+ * limit, or 'site' when the site-wide daily cap is reached. Fails open (null) if
+ * storage is unavailable, so a disk issue never breaks the assistant.
  */
-function rate_limit_ok(array $limits, ?string $dataDir = null): bool
+function rate_limit_hit(array $limits, ?string $dataDir = null): ?string
 {
     $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
     $ipKey = hash('sha256', $ip . '|touseefmurtaza.com'); // don't store raw IPs
@@ -238,19 +243,22 @@ function rate_limit_ok(array $limits, ?string $dataDir = null): bool
                 $q->execute([$k, $since]);
                 return (int)$q->fetchColumn();
             };
-            $ok = $count($ipKey, $now - 600) < $limits['ip_10min']
-                && $count($ipKey, $now - 86400) < $limits['ip_day']
-                && $count('site', $now - 86400) < $limits['site_day'];
-            if ($ok) {
+            $hit = null;
+            if ($count('site', $now - 86400) >= $limits['site_day']) {
+                $hit = 'site';
+            } elseif ($count($ipKey, $now - 600) >= $limits['ip_10min'] || $count($ipKey, $now - 86400) >= $limits['ip_day']) {
+                $hit = 'visitor';
+            }
+            if ($hit === null) {
                 $ins = $db->prepare('INSERT INTO hits (k, t) VALUES (?, ?)');
                 $ins->execute([$ipKey, $now]);
                 $ins->execute(['site', $now]);
             }
             $db->commit();
-            return $ok;
+            return $hit;
         } catch (Throwable $e) {
             error_log('chat.php: rate limit storage unavailable in ' . $dir . ': ' . $e->getMessage());
         }
     }
-    return true;
+    return null;
 }
