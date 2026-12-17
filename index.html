@@ -53,7 +53,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="css/styles.css?v=2026-12-17d">
+  <link rel="stylesheet" href="css/styles.css?v=2026-12-17e">
 
   <script type="application/ld+json">
   {
@@ -534,6 +534,7 @@
               <p class="booking-sub">Choose a date and time. Video call details arrive with the invite.</p>
             </div>
           </div>
+          <p class="bm-booked booking-booked" role="status" hidden>You're booked. Check your email for the invite and video link.</p>
           <div id="booking-embed" class="booking-embed" data-url="https://calendly.com/touseefmurtaza/30min?utm_source=touseefmurtaza.com&amp;utm_medium=website&amp;utm_campaign=book-call&amp;utm_content=contact-inline">
             <div class="booking-loading" role="status"><span class="booking-spinner" aria-hidden="true"></span>Loading available times…</div>
             <div class="booking-fallback">
@@ -610,6 +611,49 @@
     </div>
   </footer>
 
+  <!-- ================= BOOKING MODAL =================
+       Opened by every .js-calendly button. Event details are ours; the calendar is Calendly's. -->
+  <dialog id="booking-modal" class="booking-modal" aria-labelledby="bm-title">
+    <div class="bm-shell">
+      <aside class="bm-details">
+        <div class="bm-who">
+          <img class="bm-photo" src="assets/portrait.jpg" alt="" width="56" height="56" loading="lazy">
+          <div>
+            <p class="bm-host">Touseef Murtaza</p>
+            <h2 id="bm-title" class="bm-title">Discovery call</h2>
+          </div>
+        </div>
+        <ul class="bm-meta" role="list">
+          <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>30 minutes</li>
+          <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video call, link sent with the invite</li>
+          <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Free, no obligation</li>
+        </ul>
+        <div class="bm-cover">
+          <p class="bm-label">We'll cover</p>
+          <ul class="check-list" role="list">
+            <li>What you're building and your timeline</li>
+            <li>Whether I'm the right fit for it</li>
+            <li>Concrete next steps, either way</li>
+          </ul>
+        </div>
+        <p class="bm-booked" role="status" hidden>You're booked. Check your email for the invite and video link.</p>
+        <p class="bm-alt">Prefer email? <a class="inline-link" href="mailto:touseefmurtaza1993@gmail.com">touseefmurtaza1993@gmail.com</a></p>
+      </aside>
+      <section class="bm-calendar" aria-label="Choose a date and time">
+        <div id="bm-embed" class="booking-embed bm-embed">
+          <div class="booking-loading" role="status"><span class="booking-spinner" aria-hidden="true"></span>Loading available times…</div>
+          <div class="booking-fallback">
+            <p>The calendar didn't load here. You can still book on Calendly.</p>
+            <a id="bm-fallback" class="btn btn-primary btn-lg" href="https://calendly.com/touseefmurtaza/30min?utm_source=touseefmurtaza.com&amp;utm_medium=website&amp;utm_campaign=book-call&amp;utm_content=modal-fallback" target="_blank" rel="noopener"><svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Book a free call</a>
+          </div>
+        </div>
+      </section>
+      <button id="bm-close" class="icon-btn bm-close" type="button" aria-label="Close booking">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </dialog>
+
   <!-- ================= CHAT ASSISTANT =================
        Hidden until api/chat.php reports it is configured (see js/main.js). -->
   <div id="chat" class="chat" hidden>
@@ -654,6 +698,6 @@
     </section>
   </div>
 
-  <script src="js/main.js?v=2026-12-17c" defer></script>
+  <script src="js/main.js?v=2026-12-17d" defer></script>
 </body>
 </html>

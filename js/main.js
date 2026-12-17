@@ -117,8 +117,8 @@
 
   /* -----------------------------
      Calendly booking
-     - Booking buttons (.js-calendly) open Calendly's popup so visitors book
-       without leaving the site. Their href is the real booking URL (with UTM
+     - Booking buttons (.js-calendly) open our booking modal (event details +
+       Calendly's calendar) so visitors book without leaving the site. Their href is the real booking URL (with UTM
        tags per placement), so no-JS, right-click and modifier-clicks still work.
      - The widget script loads on intent (hover, focus, touch) or when the Contact
        section approaches, never for every visitor up front.
@@ -133,7 +133,7 @@
   var calWaiters = [];
 
   function calendlyReady() {
-    return !!(window.Calendly && typeof window.Calendly.initPopupWidget === 'function');
+    return !!(window.Calendly && typeof window.Calendly.initInlineWidget === 'function');
   }
   function onCalendly(fn) {
     if (calState === 'ready') fn(true);
@@ -158,16 +158,16 @@
     js.onerror = function () { settleCalendly(false); };
     doc.head.appendChild(js);
   }
-  // Embed options: show the calendar straight away (visitors already know who
-  // they're booking with) and keep Calendly's own cookie banner for EU visitors.
-  // Theme colours apply on paid Calendly plans and are ignored otherwise.
+  // Embed options. The booking modal and the Contact card show the event details
+  // themselves, so Calendly shows only the calendar. Its cookie banner is hidden at
+  // the owner's request. Theme colours apply on paid Calendly plans only.
   function embedUrl(href) {
     var dark = html.getAttribute('data-theme') === 'dark';
     var theme = dark
       ? '&background_color=14141c&text_color=f4f4f6&primary_color=818cf8'
       : '&primary_color=4f46e5';
-    return href + (href.indexOf('?') === -1 ? '?' : '&') +
-      'hide_event_type_details=1&hide_landing_page_details=1' + theme;
+    return href.replace(/&amp;/g, '&') + (href.indexOf('?') === -1 ? '?' : '&') +
+      'hide_event_type_details=1&hide_landing_page_details=1&hide_gdpr_banner=1' + theme;
   }
 
   function warm(e) {
@@ -177,52 +177,83 @@
   doc.addEventListener('touchstart', warm, { passive: true });
   doc.addEventListener('focusin', warm);
 
+  // Booking modal: our own <dialog> with the event details, Calendly's calendar inside.
+  var modal = doc.getElementById('booking-modal');
+  var modalEmbed = doc.getElementById('bm-embed');
+  var modalFallback = doc.getElementById('bm-fallback');
+  var mountedHref = null;
+
+  function mountInto(container, href) {
+    container.classList.remove('is-ready', 'is-failed', 'is-sized');
+    container.style.height = '';
+    var old = container.querySelector('.calendly-inline-widget, iframe');
+    if (old) old.remove();
+    loadCalendly();
+    onCalendly(function (ok) {
+      if (!ok) { container.classList.add('is-failed'); return; }
+      // No resize:true: Calendly's handler resizes every embed on the page from any
+      // embed's message. We size each container from its own iframe below.
+      window.Calendly.initInlineWidget({ url: embedUrl(href), parentElement: container });
+      container.classList.add('is-ready');
+    });
+  }
+
+  function openBooking(href) {
+    if (modalFallback) modalFallback.setAttribute('href', href);
+    if (mountedHref !== href) { mountedHref = href; mountInto(modalEmbed, href); }
+    if (!modal.open) modal.showModal();
+    body.classList.add('modal-open');
+  }
+  if (modal) {
+    modal.addEventListener('close', function () { body.classList.remove('modal-open'); });
+    // Click on the dimmed backdrop (the dialog element itself, outside the shell) closes it.
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+    doc.getElementById('bm-close').addEventListener('click', function () { modal.close(); });
+  }
+
   doc.addEventListener('click', function (e) {
     var trigger = e.target.closest('.js-calendly');
-    if (!trigger) return;
+    if (!trigger || !modal) return;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var href = trigger.getAttribute('href');
     if (!href) return;
     loadCalendly();
-    if (calState === 'failed') return; // blocked: let the link open normally
-
+    if (calState === 'failed') return; // Calendly blocked: let the link open its page
     e.preventDefault();
-    if (calState === 'ready') { window.Calendly.initPopupWidget({ url: embedUrl(href) }); return; }
+    openBooking(href);
+  });
 
-    // Still loading: show progress, then open the popup, or fall back after 4s.
-    if (trigger.classList.contains('is-loading')) return;
-    trigger.classList.add('is-loading');
-    trigger.setAttribute('aria-busy', 'true');
-    var done = false;
-    function finish() {
-      trigger.classList.remove('is-loading');
-      trigger.removeAttribute('aria-busy');
+  // When a booking completes in either calendar, confirm it in our own UI too.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://calendly.com' || !e.data) return;
+    // Calendly reports its content height once it has rendered: only then drop the placeholder.
+    if (e.data.event === 'calendly.page_height') {
+      var h = parseInt(e.data.payload && e.data.payload.height, 10);
+      if (!(h >= 200)) return; // ignore heights reported while Calendly is still loading
+      [modalEmbed, doc.getElementById('booking-embed')].forEach(function (c) {
+        var frame = c && c.querySelector('iframe');
+        if (frame && frame.contentWindow === e.source) {
+          c.style.height = h + 'px';
+          c.classList.add('is-sized');
+        }
+      });
+      return;
     }
-    var timer = setTimeout(function () {
-      if (done) return; done = true; finish();
-      window.location.assign(href);
-    }, 4000);
-    onCalendly(function (ok) {
-      if (done) return; done = true; clearTimeout(timer); finish();
-      if (ok) window.Calendly.initPopupWidget({ url: embedUrl(href) });
-      else window.location.assign(href);
+    if (e.data.event !== 'calendly.event_scheduled') return;
+    [modal, doc.getElementById('booking-embed')].forEach(function (root) {
+      if (!root) return;
+      var frame = root.querySelector('iframe');
+      if (!frame || frame.contentWindow !== e.source) return;
+      var note = root.closest('.booking-modal, .booking').querySelector('.bm-booked');
+      if (note) note.hidden = false;
     });
   });
 
   // Inline calendar in Contact: load as the section approaches the viewport.
   var bookingEmbed = doc.getElementById('booking-embed');
   function mountInline() {
-    loadCalendly();
-    onCalendly(function (ok) {
-      if (!ok) { bookingEmbed.classList.add('is-failed'); return; }
-      if (bookingEmbed.classList.contains('is-ready')) return;
-      window.Calendly.initInlineWidget({
-        url: embedUrl(bookingEmbed.getAttribute('data-url').replace(/&amp;/g, '&')),
-        parentElement: bookingEmbed,
-        resize: true
-      });
-      bookingEmbed.classList.add('is-ready');
-    });
+    if (bookingEmbed.classList.contains('is-ready')) return;
+    mountInto(bookingEmbed, bookingEmbed.getAttribute('data-url'));
   }
   if (bookingEmbed) {
     if ('IntersectionObserver' in window) {
@@ -611,7 +642,7 @@
     launcher.addEventListener('click', openChat);
     closeBtn.addEventListener('click', function () { closeChat(); });
     panel.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !doc.querySelector('.calendly-overlay')) { e.preventDefault(); closeChat(); }
+      if (e.key === 'Escape' && !(modal && modal.open)) { e.preventDefault(); closeChat(); }
     });
     chatForm.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
     input.addEventListener('input', autosize);

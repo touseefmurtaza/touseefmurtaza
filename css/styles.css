@@ -165,16 +165,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .btn-primary:hover { background: var(--accent-hover); }
 .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
 .btn-ghost:hover { background: var(--surface-hover); }
-.btn.is-loading { cursor: progress; }
-.btn.is-loading::after {
-  content: ""; width: 16px; height: 16px; flex: none; box-sizing: border-box; order: -1;
-  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
-  animation: spin 700ms linear infinite;
-}
-.btn.is-loading .btn-icon { display: none; }
-.btn-icon { flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .btn.is-loading::after { animation-duration: 2s; } }
 
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -563,8 +554,11 @@ body.is-locked, body.chat-locked { overflow: hidden; }
 .contact-form > .booking-head { margin-bottom: 0.25rem; }
 .booking-sub { margin-top: 0.125rem; font-size: 0.9375rem; color: var(--text-muted); line-height: 1.5; }
 .booking-embed {
-  position: relative; min-height: 660px;
+  /* A definite height: Calendly's iframe is height:100%. JS replaces it with the
+     calendar's real height once Calendly reports it (see main.js). */
+  position: relative; height: 640px;
   margin: 1.25rem var(--card-pad) var(--card-pad);
+  transition: height 200ms var(--ease);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   overflow: hidden;
@@ -595,9 +589,9 @@ html.js .booking-embed:not(.is-ready):not(.is-failed) .booking-loading { display
 html.js .booking-embed:not(.is-failed) .booking-fallback,
 .booking-embed.is-ready .booking-loading,
 .booking-embed.is-ready .booking-fallback { display: none; }
-.booking-embed.is-ready { min-height: 0; }
-.booking-embed.is-failed { min-height: 280px; }
-@media (max-width: 959px) { .booking-embed { min-height: 560px; } }
+/* Keep the placeholder height until Calendly reports its real content height */
+.booking-embed.is-failed { height: 280px; }
+@media (max-width: 959px) { .booking-embed { height: 600px; } }
 .contact-option-icon {
   display: inline-grid; place-items: center; flex: none;
   width: var(--icon-box); height: var(--icon-box); border-radius: var(--r-md);
@@ -674,6 +668,88 @@ html.js .booking-embed:not(.is-failed) .booking-fallback,
 }
 .footer-social a:hover { color: var(--text); background: var(--surface-hover); }
 .footer-legal { grid-column: 1 / -1; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-faint); }
+
+/* ---------- Booking modal ----------
+   Our dialog, Calendly's calendar inside. The calendar is white on Calendly's free
+   plan, so it sits in a framed panel; everything around it follows the site theme. */
+body.modal-open { overflow: hidden; }
+.booking-modal {
+  width: min(980px, calc(100vw - 3rem));
+  max-width: none; max-height: calc(100dvh - 3rem);
+  margin: auto; padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.booking-modal::backdrop {
+  background: color-mix(in srgb, var(--bg) 55%, rgba(10, 10, 20, 0.55));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking-modal[open] { animation: bm-in 200ms var(--ease); }
+  .booking-modal[open]::backdrop { animation: bm-fade 200ms var(--ease); }
+}
+@keyframes bm-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes bm-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.bm-shell {
+  position: relative;
+  display: grid; grid-template-columns: 300px minmax(0, 1fr);
+  max-height: calc(100dvh - 3rem);
+}
+.bm-details {
+  display: flex; flex-direction: column; gap: 1.5rem;
+  padding: 2rem 1.75rem;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.bm-who { display: flex; align-items: center; gap: 0.875rem; }
+.bm-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; background: var(--surface-alt); }
+.bm-host { font-size: 0.875rem; color: var(--text-muted); }
+.bm-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.bm-meta { display: grid; gap: 0.625rem; }
+.bm-meta li { display: flex; align-items: flex-start; gap: 0.625rem; font-size: 0.9375rem; color: var(--text-muted); line-height: 1.45; }
+.bm-meta svg { flex: none; margin-top: 1px; color: var(--accent-text); }
+.bm-label { font-size: 0.8125rem; font-weight: 600; color: var(--text); margin-bottom: 0.625rem; }
+.bm-booked {
+  padding: 0.75rem 0.875rem; border-radius: var(--r-md);
+  background: var(--success-soft); color: var(--success);
+  font-size: 0.9375rem; font-weight: 500;
+}
+.bm-booked[hidden] { display: none; }
+.bm-alt { margin-top: auto; font-size: 0.8125rem; color: var(--text-faint); overflow-wrap: anywhere; }
+
+.bm-calendar {
+  padding: 3.5rem 1.25rem 1.25rem; /* room for the close button above the calendar panel */
+  background: var(--surface-alt);
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+}
+.bm-embed { margin: 0; height: 620px; }
+.bm-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; background: var(--surface); border: 1px solid var(--border); }
+
+@media (max-width: 759px) {
+  .booking-modal {
+    width: 100vw; max-height: 100dvh; height: 100dvh;
+    border: 0; border-radius: 0;
+  }
+  .bm-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; max-height: none; }
+  .bm-details { gap: 0.75rem; padding: 1rem 3.75rem 1rem 1rem; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
+  .bm-photo { width: 44px; height: 44px; }
+  .bm-title { font-size: 1.125rem; }
+  .bm-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .bm-meta li { font-size: 0.8125rem; }
+  .bm-meta li:nth-child(2) { display: none; } /* keep the header short; the invite covers it */
+  .bm-cover, .bm-alt { display: none; }
+  .bm-calendar { padding: 0.75rem; }
+  .bm-embed { height: 600px; }
+}
+
+/* Contact card: same confirmation note */
+.booking > .booking-booked { margin: 1rem var(--card-pad) 0; }
 
 /* ---------- Chat assistant ----------
    Layers: header 50 < chat 90 < mobile menu 100 < Calendly popup (9999). */
