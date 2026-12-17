@@ -4,3 +4,11 @@
 <FilesMatch "^config(\.example)?\.php$">
     Require all denied
 </FilesMatch>
+
+# The assistant's knowledge file and any local rate-limit data are server-side only.
+<FilesMatch "\.(md|sqlite)$">
+    Require all denied
+</FilesMatch>
+
+# Composer dependencies are code, not web pages: never serve them.
+RedirectMatch 404 ^/api/(vendor|data)(/|$)

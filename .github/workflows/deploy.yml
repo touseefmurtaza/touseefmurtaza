@@ -16,17 +16,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Generate api/config.php from secret
+      - name: Install PHP dependencies (chat assistant)
+        run: |
+          php -v | head -1
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Generate api/config.php from secrets
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Optional: the chat assistant stays hidden until this secret exists.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$RESEND_API_KEY" ]; then
             echo "::error::RESEND_API_KEY secret is empty"
             exit 1
           fi
-          if printf '%s' "$RESEND_API_KEY" | grep -q "'"; then
-            echo "::error::RESEND_API_KEY contains a single quote, which would break the generated PHP"
-            exit 1
+          for v in RESEND_API_KEY ANTHROPIC_API_KEY; do
+            if printf '%s' "${!v}" | grep -q "'"; then
+              echo "::error::$v contains a single quote, which would break the generated PHP"
+              exit 1
+            fi
+          done
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::ANTHROPIC_API_KEY is not set; the chat assistant will stay hidden"
           fi
           cat > api/config.php <<PHP
           <?php
@@ -34,6 +46,7 @@ jobs:
               'resend_api_key' => '${RESEND_API_KEY}',
               'to_email'       => 'touseefmurtaza1993@gmail.com',
               'from_email'     => 'Touseef Murtaza <hello@touseefmurtaza.com>',
+              'anthropic_api_key' => '${ANTHROPIC_API_KEY}',
           ];
           PHP
 
@@ -59,3 +72,8 @@ jobs:
             **/README.md
             **/*.zip
             **/api/config.example.php
+            composer.json
+            composer.lock
+            api/vendor/**/tests/**
+            api/vendor/**/examples/**
+            api/vendor/**/docs/**

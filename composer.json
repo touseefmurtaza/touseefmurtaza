@@ -1,0 +1,19 @@
+{
+    "name": "touseefmurtaza/personal-website",
+    "description": "Server-side dependencies for touseefmurtaza.com (chat assistant endpoint).",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "anthropic-ai/sdk": "^1.22",
+        "guzzlehttp/guzzle": "^8.0"
+    },
+    "config": {
+        "vendor-dir": "api/vendor",
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3.37"
+        }
+    }
+}

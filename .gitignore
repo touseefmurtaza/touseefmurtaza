@@ -1,6 +1,9 @@
 # Secrets — Resend API key etc. live here and must not ship to git.
 api/config.php
 
+# Composer dependencies are installed in CI before deploy
+api/vendor/
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

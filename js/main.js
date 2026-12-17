@@ -452,4 +452,204 @@
       });
     });
   }
+
+  /* -----------------------------
+     Chat assistant
+     - Shown only when api/chat.php reports it is configured.
+     - The conversation lives in this tab (sessionStorage); the server is stateless.
+     - Replies are plain text: HTML is escaped, then **bold** and "- " bullets rendered.
+  ------------------------------ */
+  var chat = doc.getElementById('chat');
+  if (chat && window.fetch) {
+    var CHAT_URL = 'api/chat.php';
+    var CHAT_KEY = 'chat-v1';
+    var MAX_TURNS = 20;
+    var launcher = doc.getElementById('chat-launcher');
+    var panel = doc.getElementById('chat-panel');
+    var log = doc.getElementById('chat-log');
+    var chatForm = doc.getElementById('chat-form');
+    var input = doc.getElementById('chat-input');
+    var sendBtn = doc.getElementById('chat-send');
+    var suggestions = doc.getElementById('chat-suggestions');
+    var closeBtn = doc.getElementById('chat-close');
+    var history = [];   // what the server sees: alternating user/assistant
+    var shown = [];     // what the visitor sees: {role, text, action, error}
+    var busy = false;
+
+    function save() {
+      try { sessionStorage.setItem(CHAT_KEY, JSON.stringify({ history: history, shown: shown })); } catch (_) {}
+    }
+    function restore() {
+      try {
+        var saved = JSON.parse(sessionStorage.getItem(CHAT_KEY) || 'null');
+        if (saved && Array.isArray(saved.history) && Array.isArray(saved.shown)) {
+          history = saved.history; shown = saved.shown;
+          shown.forEach(function (m) { render(m, false); });
+          if (shown.length && suggestions) suggestions.hidden = true;
+          limitCheck();
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(t) {
+      return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function formatReply(text) {
+      var out = '', list = false;
+      escapeHtml(text).split(/\n+/).forEach(function (line) {
+        line = line.trim();
+        if (!line) return;
+        line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        var bullet = /^[-*•]\s+/.test(line);
+        if (bullet && !list) { out += '<ul>'; list = true; }
+        if (!bullet && list) { out += '</ul>'; list = false; }
+        out += bullet ? '<li>' + line.replace(/^[-*•]\s+/, '') + '</li>' : '<p>' + line + '</p>';
+      });
+      return out + (list ? '</ul>' : '');
+    }
+
+    function render(m, scroll) {
+      var el = doc.createElement('div');
+      el.className = 'chat-msg ' + (m.role === 'user' ? 'chat-msg-user' : 'chat-msg-bot') + (m.error ? ' chat-msg-error' : '');
+      if (m.role === 'user') el.textContent = m.text; else el.innerHTML = formatReply(m.text);
+      log.appendChild(el);
+      if (m.action === 'book_call' || m.action === 'send_message') {
+        var tpl = doc.getElementById(m.action === 'book_call' ? 'chat-action-book' : 'chat-action-message');
+        var wrap = doc.createElement('div');
+        wrap.className = 'chat-actions';
+        wrap.appendChild(tpl.content.cloneNode(true));
+        log.appendChild(wrap);
+      }
+      if (scroll !== false) log.scrollTop = log.scrollHeight;
+    }
+
+    function setBusy(on) {
+      busy = on;
+      sendBtn.disabled = on;
+      chatForm.setAttribute('aria-busy', on ? 'true' : 'false');
+      var t = doc.getElementById('chat-typing');
+      if (on && !t) {
+        t = doc.createElement('div');
+        t.id = 'chat-typing';
+        t.className = 'chat-msg chat-msg-bot chat-typing';
+        t.setAttribute('aria-label', 'Assistant is typing');
+        t.innerHTML = '<span></span><span></span><span></span>';
+        log.appendChild(t);
+        log.scrollTop = log.scrollHeight;
+      } else if (!on && t) {
+        t.remove();
+      }
+    }
+
+    function limitCheck() {
+      var done = history.length >= MAX_TURNS - 1;
+      input.disabled = done;
+      sendBtn.disabled = done || busy;
+      input.placeholder = done ? 'Let\'s continue on a call' : 'Ask a question…';
+      return done;
+    }
+
+    function addShown(m) { shown.push(m); render(m); save(); }
+
+    function ask(text) {
+      text = (text || '').trim();
+      if (!text || busy || limitCheck()) return;
+      if (suggestions) suggestions.hidden = true;
+      history.push({ role: 'user', content: text });
+      addShown({ role: 'user', text: text });
+      input.value = ''; autosize();
+      setBusy(true);
+      fetch(CHAT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; });
+      }).then(function (data) {
+        setBusy(false);
+        if (data && data.ok && data.reply) {
+          history.push({ role: 'assistant', content: data.reply });
+          addShown({ role: 'assistant', text: data.reply, action: data.next_step });
+        } else {
+          history.pop(); // keep the server-side conversation valid for a retry
+          addShown({
+            role: 'assistant', error: true, action: 'book_call',
+            text: (data && data.reply) || 'Something went wrong. Please try again, or book a call with Touseef.'
+          });
+        }
+        limitCheck();
+        save();
+      }).catch(function () {
+        setBusy(false);
+        history.pop();
+        addShown({ role: 'assistant', error: true, action: 'book_call', text: 'I couldn\'t reach the server. Please check your connection, or book a call with Touseef.' });
+      });
+    }
+
+    function autosize() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    }
+
+    var mqPhone = window.matchMedia('(max-width: 639px)');
+    function openChat() {
+      panel.hidden = false;
+      launcher.hidden = true;
+      launcher.setAttribute('aria-expanded', 'true');
+      if (mqPhone.matches) body.classList.add('chat-locked');
+      log.scrollTop = log.scrollHeight;
+      if (!input.disabled) input.focus({ preventScroll: true });
+    }
+    function closeChat(restoreFocus) {
+      panel.hidden = true;
+      launcher.hidden = false;
+      launcher.setAttribute('aria-expanded', 'false');
+      body.classList.remove('chat-locked');
+      if (restoreFocus !== false) launcher.focus();
+    }
+
+    launcher.addEventListener('click', openChat);
+    closeBtn.addEventListener('click', function () { closeChat(); });
+    panel.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !doc.querySelector('.calendly-overlay')) { e.preventDefault(); closeChat(); }
+    });
+    chatForm.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+    input.addEventListener('input', autosize);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(input.value); }
+    });
+    if (suggestions) {
+      suggestions.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chat-chip');
+        if (chip) ask(chip.textContent);
+      });
+    }
+    // "Send a message" hands off to the contact form: close the chat, let the anchor scroll.
+    panel.addEventListener('click', function (e) {
+      if (e.target.closest('.chat-to-contact')) closeChat(false);
+    });
+
+    function deferUntilPastHero() {
+      var heroCta = doc.querySelector('.hero-cta');
+      if (!heroCta || !('IntersectionObserver' in window)) return;
+      launcher.classList.add('is-deferred');
+      new IntersectionObserver(function (entries) {
+        launcher.classList.toggle('is-deferred', entries[0].isIntersecting);
+      }).observe(heroCta);
+    }
+
+    function reveal() {
+      fetch(CHAT_URL, { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || !d.enabled) return;
+          deferUntilPastHero();
+          chat.hidden = false;
+          restore();
+        })
+        .catch(function () {});
+    }
+    if ('requestIdleCallback' in window) requestIdleCallback(reveal, { timeout: 2500 });
+    else setTimeout(reveal, 1200);
+  }
 })();
