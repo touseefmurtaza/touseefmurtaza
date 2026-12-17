@@ -68,9 +68,9 @@ jobs:
             # 2. The site as a visitor gets it
             fetch "round $round https://$DOMAIN/" "https://$DOMAIN/?uptime=$RANDOM"
 
-            # 3. Every CDN address DNS currently hands out
+            # 3. Every address DNS currently hands out (the server itself; CDN turned off 2026-12-17)
             for ip in $(dig +short A "$DOMAIN" @1.1.1.1 | grep -E '^[0-9.]+$'); do
-              fetch "round $round CDN edge $ip" "https://$DOMAIN/?uptime=$RANDOM" --resolve "$DOMAIN:443:$ip"
+              fetch "round $round address $ip" "https://$DOMAIN/?uptime=$RANDOM" --resolve "$DOMAIN:443:$ip"
             done
 
             # Controls: is the runner online, and is Hostinger's CDN reachable from it at all?
