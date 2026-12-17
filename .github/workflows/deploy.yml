@@ -45,7 +45,84 @@ jobs:
           ];
           PHP
 
-      - name: Deploy via FTP
+      # Hostinger intermittently refuses FTP connections from some GitHub runners
+      # (control-socket timeouts), so the upload is retried up to twice.
+      - name: Deploy via FTP (attempt 1)
+        id: ftp1
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftps
+          security: loose
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/.DS_Store
+            **/.vscode/**
+            **/.idea/**
+            **/*.swp
+            **/*.swo
+            **/README.md
+            **/*.zip
+            **/api/config.example.php
+            composer.json
+            composer.lock
+            # PHP dependencies are installed on the server with Composer (see WEBSITE.md),
+            # not uploaded: Hostinger ends FTP sessions after 60 minutes.
+            api/vendor/**
+
+      - name: Wait before retrying FTP
+        if: steps.ftp1.outcome == 'failure'
+        run: |
+          echo "::warning::FTP attempt 1 failed (Hostinger sometimes refuses FTP from GitHub's servers); retrying in 60s"
+          sleep 60
+
+      - name: Deploy via FTP (attempt 2)
+        id: ftp2
+        if: steps.ftp1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftps
+          security: loose
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/.DS_Store
+            **/.vscode/**
+            **/.idea/**
+            **/*.swp
+            **/*.swo
+            **/README.md
+            **/*.zip
+            **/api/config.example.php
+            composer.json
+            composer.lock
+            # PHP dependencies are installed on the server with Composer (see WEBSITE.md),
+            # not uploaded: Hostinger ends FTP sessions after 60 minutes.
+            api/vendor/**
+
+      - name: Wait before retrying FTP
+        if: steps.ftp2.outcome == 'failure'
+        run: |
+          echo "::warning::FTP attempt 2 failed (Hostinger sometimes refuses FTP from GitHub's servers); retrying in 60s"
+          sleep 60
+
+      - name: Deploy via FTP (attempt 3)
+        id: ftp3
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
