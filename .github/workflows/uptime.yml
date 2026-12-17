@@ -48,7 +48,12 @@ jobs:
             rm -f "$body"
           }
 
-          summary "### $(date -u '+%Y-%m-%d %H:%M UTC')"
+          probe() { # probe <url> -> prints HTTP code (000 on failure); controls never count as site failures
+            curl -4 -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 20 "$1"
+          }
+          runner_ip=$(curl -4 -s --max-time 8 https://api.ipify.org || echo unknown)
+          summary "### $(date -u '+%Y-%m-%d %H:%M UTC') · runner IP $runner_ip"
+          echo "runner IP: $runner_ip"
           summary ""
           summary "| | Check |"
           summary "|---|---|"
@@ -68,6 +73,12 @@ jobs:
               fetch "round $round CDN edge $ip" "https://$DOMAIN/?uptime=$RANDOM" --resolve "$DOMAIN:443:$ip"
             done
 
+            # Controls: is the runner online, and is Hostinger's CDN reachable from it at all?
+            google=$(probe https://www.google.com/); hostinger=$(probe https://www.hostinger.com/)
+            echo "round $round controls: google=$google hostinger=$hostinger"
+            summary "| ℹ️ | round $round controls: google.com → $google, hostinger.com → $hostinger |"
+            [ "$google" = "000" ] && runner_offline=1
+
             # 4. www and the chat endpoint (status only; costs nothing)
             fetch "round $round https://www.$DOMAIN/" "https://www.$DOMAIN/?uptime=$RANDOM"
             chat=$(curl -4 -s --connect-timeout 10 --max-time 20 "https://$DOMAIN/api/chat.php?uptime=$RANDOM")
@@ -78,8 +89,13 @@ jobs:
           done
 
           summary ""
+          if [ $failures -gt 0 ] && [ "${runner_offline:-0}" = 1 ]; then
+            summary "**Inconclusive: this GitHub runner could not reach google.com either, so its own network was down. Not counted as site downtime.**"
+            echo "::warning::Runner network problem (google.com unreachable); site status inconclusive"
+            exit 0
+          fi
           if [ $failures -gt 0 ]; then
-            summary "**$failures check(s) failed.**"
+            summary "**$failures check(s) failed.** Compare with the controls above: if hostinger.com also failed, Hostinger's CDN was unreachable from this network; if it worked, the problem is specific to this site."
             exit 1
           fi
           summary "**All checks passed.**"
