@@ -182,6 +182,7 @@
   var modalEmbed = doc.getElementById('bm-embed');
   var modalFallback = doc.getElementById('bm-fallback');
   var mountedHref = null;
+  function track(name, label) { if (window.tmEvent) window.tmEvent(name, label); }
 
   function mountInto(container, href) {
     container.classList.remove('is-ready', 'is-failed', 'is-sized');
@@ -201,7 +202,11 @@
   function openBooking(href) {
     if (modalFallback) modalFallback.setAttribute('href', href);
     if (mountedHref !== href) { mountedHref = href; mountInto(modalEmbed, href); }
-    if (!modal.open) modal.showModal();
+    if (!modal.open) {
+      modal.showModal();
+      var placement = /utm_content=([^&]+)/.exec(href.replace(/&amp;/g, '&'));
+      track('book_open', placement ? decodeURIComponent(placement[1]) : '');
+    }
     body.classList.add('modal-open');
   }
   if (modal) {
@@ -240,6 +245,7 @@
       return;
     }
     if (e.data.event !== 'calendly.event_scheduled') return;
+    track('book_scheduled');
     [modal, doc.getElementById('booking-embed')].forEach(function (root) {
       if (!root) return;
       var frame = root.querySelector('iframe');
@@ -460,6 +466,7 @@
             success.hidden = false;
             success.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
           }
+          if (window.tmEvent) window.tmEvent('contact_submit');
           form.reset();
           return;
         }
@@ -827,6 +834,7 @@
       text = (text || '').trim();
       if (!text || busy || limitCheck()) return;
       if (suggestions) suggestions.hidden = true;
+      if (window.tmEvent) window.tmEvent('chat_message', history.length === 0 ? 'first' : 'more');
       history.push({ role: 'user', content: text });
       addShown({ role: 'user', text: text });
       input.value = ''; autosize();
@@ -865,6 +873,7 @@
 
     var mqPhone = window.matchMedia('(max-width: 639px)');
     function openChat() {
+      if (window.tmEvent) window.tmEvent('chat_open');
       panel.hidden = false;
       launcher.hidden = true;
       launcher.setAttribute('aria-expanded', 'true');
