@@ -485,6 +485,20 @@
   }
 
   /* -----------------------------
+     Services: play the pipeline diagram once when it scrolls into view
+  ------------------------------ */
+  var pipeline = doc.querySelector('.pipeline');
+  if (pipeline) {
+    if (!('IntersectionObserver' in window)) pipeline.classList.add('is-playing');
+    else {
+      var pio = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) { pipeline.classList.add('is-playing'); pio.disconnect(); }
+      }, { threshold: 0.45 });
+      pio.observe(pipeline);
+    }
+  }
+
+  /* -----------------------------
      Hero: 3D neural network around the photo
      - A sphere of nodes linked to their nearest neighbours; light pulses travel
        along the links and hop between nodes, like signals through a model.
@@ -505,6 +519,8 @@
     var K = 3;                       // links per node
     var F = 4.5;                     // perspective distance (sphere radii)
     var MAX_PULSES = small ? 6 : 12;
+    // Plays fully as an entrance, then settles so it doesn't pull attention from the text.
+    var INTRO = 6, SETTLE = 2, age = 0, energy = 1;
 
     // Nodes on a Fibonacci sphere with a little radial jitter.
     var nodes = [];
@@ -577,8 +593,8 @@
     if (!still) {
       window.addEventListener('pointermove', function (e) {
         var r = stage.getBoundingClientRect();
-        aim.y = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / window.innerWidth)) * 0.5;
-        aim.x = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / window.innerHeight)) * 0.35;
+        aim.y = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / window.innerWidth)) * 0.3;
+        aim.x = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / window.innerHeight)) * 0.2;
       }, { passive: true });
     }
 
@@ -596,20 +612,27 @@
       });
     }
 
-    // Front layer fades out over the photo (the canvas overhangs it by 22% each side).
+    // The front layer never draws over the photo or its badge: it is hidden inside the
+    // photo's frame (the canvas overhangs it by 22% each side) plus a small clear margin.
     var inset = 0.22 / 1.44;
     function faceFade(x, y) {
       var dx = Math.min(x / W - inset, 1 - inset - x / W);
       var dy = Math.min(y / H - inset, 1 - inset - y / H);
-      var d = Math.min(dx, dy);           // > 0 inside the photo
-      if (d <= 0) return 1;
-      return Math.max(0, 1 - d / 0.09);
+      var d = Math.min(dx, dy);           // > 0 inside the photo, < 0 outside
+      if (d > -0.012) return 0;
+      return Math.min(1, (-d - 0.012) / 0.05);
     }
 
     function draw(dt) {
       project();
       bctx.clearRect(0, 0, W, H);
       fctx.clearRect(0, 0, W, H);
+      // Hard boundary: the front layer can never paint inside the photo frame.
+      fctx.save();
+      fctx.beginPath();
+      fctx.rect(0, 0, W, H);
+      fctx.rect(inset * W, inset * H, (1 - 2 * inset) * W, (1 - 2 * inset) * H);
+      fctx.clip('evenodd');
       bctx.lineWidth = fctx.lineWidth = 1;
 
       edges.forEach(function (e) {
@@ -650,10 +673,13 @@
         ctx.fillStyle = 'rgba(' + col.pulse + ',' + alpha.toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fill();
       });
+      fctx.restore();
     }
 
     function step(dt) {
-      spin += dt * 0.12;
+      age += dt;
+      energy = age < INTRO ? 1 : Math.max(0.12, 1 - (age - INTRO) / SETTLE * 0.88);
+      spin += dt * 0.12 * energy;
       tilt.x += (aim.x - tilt.x) * Math.min(1, dt * 2.5);
       tilt.y += (aim.y - tilt.y) * Math.min(1, dt * 2.5);
       for (var k = pulses.length - 1; k >= 0; k--) {
@@ -669,7 +695,8 @@
         p.e = next[Math.floor(Math.random() * next.length)];
         p.from = to; p.t = 0;
       }
-      if (pulses.length < MAX_PULSES && Math.random() < dt * 4) spawnPulse();
+      var cap = energy >= 1 ? MAX_PULSES : 3;
+      if (pulses.length < cap && Math.random() < dt * (energy >= 1 ? 4 : 0.35)) spawnPulse();
     }
 
     var running = false, visible = true, last = 0;

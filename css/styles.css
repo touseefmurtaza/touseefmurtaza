@@ -404,6 +404,90 @@ body.is-locked, body.chat-locked { overflow: hidden; }
 .service-card .check-list,
 .plan .check-list { margin-bottom: 1.25rem; }
 
+/* ---------- Pipeline diagram (Services) ----------
+   Lit by default (no JS / reduced motion show the finished diagram). With JS it
+   starts dim and plays once when scrolled into view: each stage lights in turn and
+   the connector to the next stage fills. */
+.pipeline {
+  margin-top: 1.25rem;
+  padding: var(--card-pad);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+}
+.pipeline-head { margin-bottom: 1.75rem; }
+.pipeline-head .card-sub { margin-bottom: 0; }
+.pl-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+.pl-stage { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.75rem; }
+.pl-node {
+  position: relative; z-index: 1;
+  display: inline-grid; place-items: center;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-text);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.pl-text { display: flex; flex-direction: column; gap: 0.25rem; }
+.pl-text strong { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.pl-text span { font-size: 0.8125rem; color: var(--text-muted); line-height: 1.45; text-wrap: pretty; }
+/* Connector from this node to the next one */
+.pl-stage:not(:last-child)::before,
+.pl-stage:not(:last-child)::after {
+  content: ""; position: absolute; top: 23px; height: 2px;
+  left: calc(50% + 30px); width: calc(100% + 1rem - 60px);
+  border-radius: 2px;
+}
+.pl-stage:not(:last-child)::before { background: var(--border-strong); }
+.pl-stage:not(:last-child)::after {
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #a855f7));
+  transform-origin: left center;
+}
+.pl-monitor {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+  margin-top: 1.75rem; padding: 0.75rem 1rem;
+  border: 1px dashed var(--border-strong); border-radius: var(--r-md);
+  font-size: 0.875rem; color: var(--text-muted);
+}
+.pl-monitor strong { color: var(--text); font-weight: 600; }
+.pl-monitor-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+
+@media (max-width: 759px) {
+  .pl-stages { grid-template-columns: 1fr; gap: 1.25rem; }
+  .pl-stage { flex-direction: row; align-items: flex-start; text-align: left; gap: 0.875rem; }
+  .pl-text { padding-top: 0.25rem; }
+  .pl-stage:not(:last-child)::before,
+  .pl-stage:not(:last-child)::after {
+    top: 54px; left: 23px; width: 2px; height: calc(100% + 1.25rem - 60px);
+  }
+  .pl-stage:not(:last-child)::after { transform-origin: center top; background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #a855f7)); }
+}
+
+/* Waiting to play (JS on, not yet in view) */
+html.js .pipeline:not(.is-playing) .pl-node { background: var(--surface-alt); color: var(--text-faint); border-color: var(--border); box-shadow: none; }
+html.js .pipeline:not(.is-playing) .pl-text { opacity: 0.45; }
+html.js .pipeline:not(.is-playing) .pl-stage::after { transform: scaleX(0); }
+html.js .pipeline:not(.is-playing) .pl-monitor { opacity: 0.45; }
+@media (max-width: 759px) { html.js .pipeline:not(.is-playing) .pl-stage::after { transform: scaleY(0); } }
+
+/* Playing: stage i lights at i * 0.7s, its connector fills just after */
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline.is-playing .pl-node { animation: pl-node 500ms var(--ease) both; animation-delay: calc(var(--i) * 0.7s); }
+  .pipeline.is-playing .pl-text { animation: pl-text 500ms var(--ease) both; animation-delay: calc(var(--i) * 0.7s); }
+  .pipeline.is-playing .pl-stage::after { animation: pl-fill-x 550ms var(--ease) both; animation-delay: calc(var(--i) * 0.7s + 0.15s); }
+  .pipeline.is-playing .pl-monitor { animation: pl-text 600ms var(--ease) both; animation-delay: 3.4s; }
+  .pipeline.is-playing .pl-monitor-dot { animation: pl-ping 1.4s ease-out 3.6s 3; }
+  @media (max-width: 759px) { .pipeline.is-playing .pl-stage::after { animation-name: pl-fill-y; } }
+}
+@keyframes pl-node {
+  0% { background: var(--surface-alt); color: var(--text-faint); border-color: var(--border); box-shadow: none; transform: scale(0.92); }
+  60% { transform: scale(1.08); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 14%, transparent); }
+  100% { transform: scale(1); }
+}
+@keyframes pl-text { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes pl-fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pl-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pl-ping { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); } 100% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); } }
+
 .services-foot {
   margin-top: 2rem;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
