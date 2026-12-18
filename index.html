@@ -53,7 +53,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="css/styles.css?v=2026-12-17e">
+  <link rel="stylesheet" href="css/styles.css?v=2026-12-18">
 
   <script type="application/ld+json">
   {
@@ -155,13 +155,18 @@
           <p class="hero-note reveal">No sales pitch. We talk about your project, and you leave with concrete next steps.</p>
         </div>
 
-        <figure class="hero-photo reveal">
-          <img src="assets/portrait.jpg" alt="Touseef Murtaza" width="720" height="691" fetchpriority="high" decoding="async">
-          <figcaption class="photo-badge">
-            <span class="photo-badge-label">Currently</span>
-            Shipping LLM features in HR tech
-          </figcaption>
-        </figure>
+        <div class="hero-visual">
+          <!-- Decorative 3D neural network (js/main.js); the back half renders behind the photo, the front half in front -->
+          <canvas class="neural-layer neural-back" aria-hidden="true"></canvas>
+          <figure class="hero-photo reveal">
+            <img src="assets/portrait.jpg" alt="Touseef Murtaza" width="720" height="691" fetchpriority="high" decoding="async">
+            <figcaption class="photo-badge">
+              <span class="photo-badge-label">Currently</span>
+              Shipping LLM features in HR tech
+            </figcaption>
+          </figure>
+          <canvas class="neural-layer neural-front" aria-hidden="true"></canvas>
+        </div>
       </div>
     </section>
 
@@ -698,6 +703,6 @@
     </section>
   </div>
 
-  <script src="js/main.js?v=2026-12-17d" defer></script>
+  <script src="js/main.js?v=2026-12-18" defer></script>
 </body>
 </html>

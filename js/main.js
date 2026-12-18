@@ -485,6 +485,220 @@
   }
 
   /* -----------------------------
+     Hero: 3D neural network around the photo
+     - A sphere of nodes linked to their nearest neighbours; light pulses travel
+       along the links and hop between nodes, like signals through a model.
+     - Drawn on two canvases: the back half behind the photo, the front half in
+       front of it, fading out over the photo so it frames the face.
+     - Pauses off-screen and in hidden tabs; a still frame for reduced motion.
+  ------------------------------ */
+  (function neuralNetwork() {
+    var back = doc.querySelector('.neural-back');
+    var front = doc.querySelector('.neural-front');
+    var stage = back && back.parentElement;
+    if (!back || !front || !back.getContext) return;
+    var bctx = back.getContext('2d');
+    var fctx = front.getContext('2d');
+    var still = prefersReducedMotion;
+    var small = window.matchMedia('(max-width: 639px)').matches;
+    var N = small ? 64 : 110;
+    var K = 3;                       // links per node
+    var F = 4.5;                     // perspective distance (sphere radii)
+    var MAX_PULSES = small ? 6 : 12;
+
+    // Nodes on a Fibonacci sphere with a little radial jitter.
+    var nodes = [];
+    var golden = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < N; i++) {
+      var y = 1 - (i / (N - 1)) * 2;
+      var r = Math.sqrt(1 - y * y);
+      var j = 0.9 + Math.random() * 0.2;
+      nodes.push({ x: Math.cos(golden * i) * r * j, y: y * j, z: Math.sin(golden * i) * r * j, flash: 0, px: 0, py: 0, pz: 0, ps: 1 });
+    }
+    // Link each node to its K nearest neighbours.
+    var edges = [];
+    var adj = nodes.map(function () { return []; });
+    var seen = {};
+    nodes.forEach(function (a, ai) {
+      nodes.map(function (b, bi) {
+        var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+        return { i: bi, d: dx * dx + dy * dy + dz * dz };
+      }).sort(function (p, q) { return p.d - q.d; }).slice(1, K + 1).forEach(function (n) {
+        var key = ai < n.i ? ai + '-' + n.i : n.i + '-' + ai;
+        if (seen[key]) return;
+        seen[key] = true;
+        adj[ai].push(edges.length); adj[n.i].push(edges.length);
+        edges.push([ai, n.i]);
+      });
+    });
+
+    var pulses = [];
+    function spawnPulse() {
+      var e = Math.floor(Math.random() * edges.length);
+      pulses.push({ e: e, from: edges[e][0], t: 0, speed: 0.55 + Math.random() * 0.5, hops: 2 + Math.floor(Math.random() * 4) });
+    }
+    if (still) { for (var s0 = 0; s0 < MAX_PULSES; s0++) { spawnPulse(); pulses[s0].t = Math.random(); } }
+
+    // Colours follow the site theme.
+    var col = {};
+    function hexToRgb(h) {
+      h = h.replace('#', '');
+      if (h.length === 3) h = h.replace(/./g, '$&$&');
+      var n = parseInt(h, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(',');
+    }
+    function readColors() {
+      var dark = html.getAttribute('data-theme') === 'dark';
+      var cs = getComputedStyle(html);
+      col.node = hexToRgb((cs.getPropertyValue(dark ? '--accent-text' : '--accent') || '#4f46e5').trim());
+      col.pulse = dark ? '196,181,253' : '124,58,237';   // violet signals
+      col.edge = col.node;
+      col.edgeAlpha = dark ? 0.3 : 0.24;
+    }
+    readColors();
+    new MutationObserver(function () { readColors(); if (still) draw(0); })
+      .observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+
+    // Canvas sizing (CSS pixels * device pixel ratio, capped at 2).
+    var W = 0, H = 0, dpr = 1;
+    function resize() {
+      var rect = back.getBoundingClientRect();
+      W = rect.width; H = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [back, front].forEach(function (c) {
+        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+      });
+      [bctx, fctx].forEach(function (c) { c.setTransform(dpr, 0, 0, dpr, 0, 0); });
+      if (still) draw(0);
+    }
+
+    // Rotation: steady spin plus an eased tilt toward the pointer.
+    var spin = 0.6, tilt = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
+    if (!still) {
+      window.addEventListener('pointermove', function (e) {
+        var r = stage.getBoundingClientRect();
+        aim.y = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / window.innerWidth)) * 0.5;
+        aim.x = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / window.innerHeight)) * 0.35;
+      }, { passive: true });
+    }
+
+    function project() {
+      var ay = spin + tilt.y, ax = 0.32 + tilt.x;
+      var cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+      var R = Math.min(W, H) * 0.39;
+      nodes.forEach(function (n) {
+        var x = n.x * cy + n.z * sy;
+        var z = -n.x * sy + n.z * cy;
+        var y = n.y * cx - z * sx;
+        z = n.y * sx + z * cx;
+        var s = F / (F - z);
+        n.px = W / 2 + x * R * s; n.py = H / 2 + y * R * s; n.pz = z; n.ps = s;
+      });
+    }
+
+    // Front layer fades out over the photo (the canvas overhangs it by 22% each side).
+    var inset = 0.22 / 1.44;
+    function faceFade(x, y) {
+      var dx = Math.min(x / W - inset, 1 - inset - x / W);
+      var dy = Math.min(y / H - inset, 1 - inset - y / H);
+      var d = Math.min(dx, dy);           // > 0 inside the photo
+      if (d <= 0) return 1;
+      return Math.max(0, 1 - d / 0.09);
+    }
+
+    function draw(dt) {
+      project();
+      bctx.clearRect(0, 0, W, H);
+      fctx.clearRect(0, 0, W, H);
+      bctx.lineWidth = fctx.lineWidth = 1;
+
+      edges.forEach(function (e) {
+        var a = nodes[e[0]], b = nodes[e[1]];
+        var z = (a.pz + b.pz) / 2;
+        var ctx = z < 0 ? bctx : fctx;
+        var alpha = col.edgeAlpha * (0.45 + 0.55 * (z + 1) / 2);
+        if (z >= 0) alpha *= faceFade((a.px + b.px) / 2, (a.py + b.py) / 2);
+        if (alpha < 0.01) return;
+        ctx.strokeStyle = 'rgba(' + col.edge + ',' + alpha.toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+      });
+
+      nodes.forEach(function (n) {
+        var ctx = n.pz < 0 ? bctx : fctx;
+        var depth = (n.pz + 1) / 2;
+        var alpha = (0.45 + 0.55 * depth) * (n.pz >= 0 ? faceFade(n.px, n.py) : 1);
+        if (alpha < 0.02) return;
+        var rad = (1.3 + 1.9 * depth) * n.ps + n.flash * 2.5;
+        if (n.flash > 0.05) {
+          ctx.fillStyle = 'rgba(' + col.pulse + ',' + (0.22 * n.flash * alpha).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(n.px, n.py, rad * 3, 0, 6.2832); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(' + col.node + ',' + alpha.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(n.px, n.py, rad, 0, 6.2832); ctx.fill();
+        n.flash = Math.max(0, n.flash - dt * 1.6);
+      });
+
+      pulses.forEach(function (p) {
+        var e = edges[p.e];
+        var a = nodes[p.from], b = nodes[e[0] === p.from ? e[1] : e[0]];
+        var x = a.px + (b.px - a.px) * p.t, y = a.py + (b.py - a.py) * p.t, z = a.pz + (b.pz - a.pz) * p.t;
+        var ctx = z < 0 ? bctx : fctx;
+        var alpha = (0.5 + 0.5 * (z + 1) / 2) * (z >= 0 ? faceFade(x, y) : 1);
+        if (alpha < 0.02) return;
+        ctx.fillStyle = 'rgba(' + col.pulse + ',' + (0.25 * alpha).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(' + col.pulse + ',' + alpha.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fill();
+      });
+    }
+
+    function step(dt) {
+      spin += dt * 0.12;
+      tilt.x += (aim.x - tilt.x) * Math.min(1, dt * 2.5);
+      tilt.y += (aim.y - tilt.y) * Math.min(1, dt * 2.5);
+      for (var k = pulses.length - 1; k >= 0; k--) {
+        var p = pulses[k];
+        p.t += dt * p.speed;
+        if (p.t < 1) continue;
+        var e = edges[p.e];
+        var to = e[0] === p.from ? e[1] : e[0];
+        nodes[to].flash = 1;
+        p.hops -= 1;
+        var next = adj[to].filter(function (ei) { return ei !== p.e; });
+        if (p.hops <= 0 || !next.length) { pulses.splice(k, 1); continue; }
+        p.e = next[Math.floor(Math.random() * next.length)];
+        p.from = to; p.t = 0;
+      }
+      if (pulses.length < MAX_PULSES && Math.random() < dt * 4) spawnPulse();
+    }
+
+    var running = false, visible = true, last = 0;
+    function frame(now) {
+      if (!running) return;
+      var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      step(dt);
+      draw(dt);
+      requestAnimationFrame(frame);
+    }
+    function setRunning() {
+      var should = !still && visible && !doc.hidden;
+      if (should && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+      if (!should) running = false;
+    }
+
+    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+    resize();
+    stage.classList.add('is-live');
+    if (still) { draw(0); return; }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; setRunning(); }).observe(stage);
+    }
+    doc.addEventListener('visibilitychange', setRunning);
+    setRunning();
+  })();
+
+  /* -----------------------------
      Chat assistant
      - Shown only when api/chat.php reports it is configured.
      - The conversation lives in this tab (sessionStorage); the server is stateless.
