@@ -32,6 +32,8 @@ jobs:
           set +e
           set -u
           failures=0
+          site_checks=0   # checks that talk to the site itself
+          timeouts=0      # of those, how many never got a connection
           summary() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
           bad() { failures=$((failures + 1)); echo "::error::$1"; summary "| ❌ | $1 |"; }
           good() { echo "ok: $1"; summary "| ✅ | $1 |"; }
@@ -41,6 +43,7 @@ jobs:
             local body; body=$(mktemp)
             local meta; meta=$(curl -4 -s -o "$body" -w '%{http_code} %{time_total}s via %{remote_ip}' \
               --connect-timeout 10 --max-time 25 "$@" "$url"); local rc=$?
+            site_checks=$((site_checks + 1)); [ $rc -eq 28 ] && timeouts=$((timeouts + 1))
             if [ $rc -ne 0 ]; then bad "$label: curl failed (exit $rc) $meta"
             elif [ "${meta%% *}" != "200" ]; then bad "$label: HTTP $meta"
             elif ! grep -q "$MARKER" "$body"; then bad "$label: HTTP $meta but page content looks wrong"
@@ -52,8 +55,16 @@ jobs:
             curl -4 -s -o /dev/null -w '%{http_code}' --connect-timeout 10 --max-time 20 "$1"
           }
           runner_ip=$(curl -4 -s --max-time 8 https://api.ipify.org || echo unknown)
-          summary "### $(date -u '+%Y-%m-%d %H:%M UTC') · runner IP $runner_ip"
-          echo "runner IP: $runner_ip"
+          # Is this runner on AWS? (checked against AWS's published address list)
+          runner_aws=$(curl -s --max-time 15 https://ip-ranges.amazonaws.com/ip-ranges.json | RUNNER_IP="$runner_ip" python3 -c '
+          import ipaddress, json, os, sys
+          try:
+              ip = ipaddress.ip_address(os.environ["RUNNER_IP"])
+              print("yes" if any(ip in ipaddress.ip_network(p["ip_prefix"]) for p in json.load(sys.stdin)["prefixes"]) else "no")
+          except Exception:
+              print("unknown")' 2>/dev/null || echo unknown)
+          summary "### $(date -u '+%Y-%m-%d %H:%M UTC') · runner IP $runner_ip (AWS: $runner_aws)"
+          echo "runner IP: $runner_ip (AWS: $runner_aws)"
           summary ""
           summary "| | Check |"
           summary "|---|---|"
@@ -81,7 +92,8 @@ jobs:
 
             # 4. www and the chat endpoint (status only; costs nothing)
             fetch "round $round https://www.$DOMAIN/" "https://www.$DOMAIN/?uptime=$RANDOM"
-            chat=$(curl -4 -s --connect-timeout 10 --max-time 20 "https://$DOMAIN/api/chat.php?uptime=$RANDOM")
+            chat=$(curl -4 -s --connect-timeout 10 --max-time 20 "https://$DOMAIN/api/chat.php?uptime=$RANDOM"); chat_rc=$?
+            site_checks=$((site_checks + 1)); [ $chat_rc -eq 28 ] && timeouts=$((timeouts + 1))
             if [ "$chat" = '{"enabled":true}' ]; then good "round $round chat endpoint: enabled"
             else bad "round $round chat endpoint: unexpected response '${chat:0:120}'"; fi
 
@@ -92,6 +104,17 @@ jobs:
           if [ $failures -gt 0 ] && [ "${runner_offline:-0}" = 1 ]; then
             summary "**Inconclusive: this GitHub runner could not reach google.com either, so its own network was down. Not counted as site downtime.**"
             echo "::warning::Runner network problem (google.com unreachable); site status inconclusive"
+            exit 0
+          fi
+          # Hostinger's server silently drops connections from some AWS-hosted GitHub runners
+          # (every failed run from 2026-12-17 to 12-20 came from a runner on AWS, while
+          # Azure-hosted runners passed hours either side). When every site check timed out on
+          # connect, the controls worked and the runner is on AWS, that's this runner being
+          # blocked, not the site being down, so it's a warning, not a failure.
+          if [ $failures -gt 0 ] && [ $timeouts -eq $site_checks ] && [ "${google:-000}" != "000" ] \
+             && [ "$runner_aws" = "yes" ]; then
+            summary "**Inconclusive: every connection to the site from this AWS-hosted runner timed out while the controls worked. Hostinger blocks some AWS addresses, so this isn't counted as downtime.**"
+            echo "::warning::Site unreachable from this AWS-hosted runner ($runner_ip) only; Hostinger blocks some AWS addresses. Not counted as downtime."
             exit 0
           fi
           if [ $failures -gt 0 ]; then
