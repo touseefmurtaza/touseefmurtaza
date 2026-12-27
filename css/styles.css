@@ -401,6 +401,27 @@ body.is-locked, body.chat-locked { overflow: hidden; }
 .services-grid { display: grid; gap: 1rem; }
 @media (min-width: 760px) { .services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; } }
 .service-card { display: flex; flex-direction: column; }
+/* Glowing border that follows the pointer (js/main.js sets --glow-start and is-glowing).
+   An 80deg gradient arc, centred on the side facing the cursor, clipped to a thin ring. */
+.service-card { position: relative; --glow-start: 0; --glow-a: #4f46e5; --glow-b: #8b5cf6; --glow-c: #6366f1; }
+[data-theme="dark"] .service-card { --glow-a: #818cf8; --glow-b: #c084fc; --glow-c: #a5b4fc; }
+.service-card::before {
+  content: "";
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from calc((var(--glow-start) - 40) * 1deg),
+    transparent 0deg, var(--glow-a) 18deg, var(--glow-b) 40deg, var(--glow-c) 62deg, transparent 80deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease);
+}
+.service-card.is-glowing { border-color: transparent; box-shadow: var(--shadow-md), 0 24px 48px -20px color-mix(in srgb, var(--accent) 28%, transparent); }
+.service-card.is-glowing::before { opacity: 1; }
 .service-card .check-list,
 .plan .check-list { margin-bottom: 1.25rem; }
 

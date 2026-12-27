@@ -506,6 +506,59 @@
   }
 
   /* -----------------------------
+     Services: glowing card borders that follow the pointer
+     - Near a card (within 64px), an arc lights up on the border side facing the
+       cursor and glides around as the cursor moves (shortest way round).
+     - Pointer devices only; on touch screens it stays off. Reduced motion: the arc
+       jumps to position instead of gliding.
+  ------------------------------ */
+  (function glowCards() {
+    var cards = Array.prototype.slice.call(doc.querySelectorAll('.service-card'));
+    if (!cards.length || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var PROXIMITY = 64;
+    var state = cards.map(function () { return { cur: 0, target: 0, active: false, seen: false }; });
+    var px = null, py = null, frame = 0;
+
+    function setActive(card, s, on) {
+      if (s.active === on) return;
+      s.active = on;
+      card.classList.toggle('is-glowing', on);
+    }
+    function update() {
+      frame = 0;
+      var gliding = false;
+      cards.forEach(function (card, i) {
+        var s = state[i];
+        if (px === null) { setActive(card, s, false); return; }
+        var r = card.getBoundingClientRect();
+        var near = px > r.left - PROXIMITY && px < r.right + PROXIMITY &&
+                   py > r.top - PROXIMITY && py < r.bottom + PROXIMITY;
+        setActive(card, s, near);
+        if (!near) { s.seen = false; return; }
+        var target = Math.atan2(py - (r.top + r.height / 2), px - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+        if (!s.seen || prefersReducedMotion) {
+          // First frame near this card (or reduced motion): jump straight to the cursor's side.
+          s.cur = s.target = target; s.seen = true;
+        } else {
+          s.target = s.cur + ((((target - s.cur) % 360) + 540) % 360 - 180); // shortest way round
+          s.cur += (s.target - s.cur) * 0.22;
+          if (Math.abs(s.target - s.cur) > 0.4) gliding = true;
+        }
+        card.style.setProperty('--glow-start', s.cur.toFixed(1));
+      });
+      if (gliding) frame = requestAnimationFrame(update);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(update); }
+
+    doc.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      px = e.clientX; py = e.clientY; schedule();
+    }, { passive: true });
+    doc.documentElement.addEventListener('pointerleave', function () { px = py = null; schedule(); });
+    window.addEventListener('scroll', function () { if (px !== null) schedule(); }, { passive: true });
+  })();
+
+  /* -----------------------------
      Hero: 3D neural network around the photo
      - A sphere of nodes linked to their nearest neighbours; light pulses travel
        along the links and hop between nodes, like signals through a model.
